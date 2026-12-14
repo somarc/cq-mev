@@ -1,14 +1,16 @@
 /* capture-finder: symptom -> recipe, with the recipe's cost and reads from the facts file */
 .capture-finder {
-  --cf-ink: #222323;
-  --cf-muted: #666963;
-  --cf-line: #e0e2da;
-  --cf-soft: #f0f1eb;
+  --cf-ink: var(--receipt-ink-color, #222323);
+  --cf-muted: var(--receipt-muted-color, #666963);
+  --cf-line: color-mix(in srgb, var(--cf-ink) 16%, transparent);
+  --cf-soft: color-mix(in srgb, var(--cf-ink) 6%, var(--paper-color, #f0f1eb));
   --cf-accent: #bf3324;
   --cf-green: #346249;
-  --cf-mono: ui-monospace, sfmono-regular, consolas, monospace;
+  --cf-field: var(--field-color, #222323);
+  --cf-mono: var(--mono-font-family, ui-monospace, sfmono-regular, consolas, monospace);
 
   margin: 1.6em 0;
+  scroll-margin-top: calc(var(--nav-height, 56px) + 16px);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -86,13 +88,13 @@
 }
 
 .capture-finder .capture-finder-chips button[aria-pressed='true'] {
-  border-color: var(--cf-ink);
-  background: var(--cf-ink);
+  border-color: var(--cf-field);
+  background: var(--cf-field);
   color: #fff;
 }
 
 .capture-finder .capture-finder-chips button[aria-pressed='true'] span {
-  color: #d6d8d0;
+  color: rgb(255 255 255 / 75%);
 }
 
 .capture-finder .capture-finder-status {
@@ -110,6 +112,7 @@
 }
 
 .capture-finder .capture-finder-list > li {
+  scroll-margin-top: calc(var(--nav-height, 56px) + 16px);
   border-bottom: 1px solid var(--cf-line);
 }
 

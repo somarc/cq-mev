@@ -57,3 +57,9 @@ Loved media job: room (the 69-day film stays a link on receipt 0001; it no longe
 - **Truth:** public, noindex. No client names, host names, Jira ids or exact internal counts. Percentages and
   durations only; the i2i ledger (private, with sources) holds the rest.
 - **Rooms:** `/how-it-works`, `/guide` and `/fleet` keep their own body styles inside the new header and footer.
+- **The guide room:** the guide is one route through an investigation, not a shelf of pages. The
+  nav document's Guide list is the route: each item is a link and, after it, the question that the station answers.
+  Each page opens with a band on the field (station number, reading time, the title and lede moved intact, the route
+  strip) and closes with the next station. The landing (`/guide`) asks "What do you see?" and hands the symptom to
+  the capture finder (`/guide/captures?q=`), which is the second station; `#recipe-id-n` opens one recipe. The body is
+  receipt paper: serif text, mono evidence, dashed rules between sections.
