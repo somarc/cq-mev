@@ -268,7 +268,7 @@ export function buildBoundary(svg, F, R) {
   /* Background: title, bands, frame. */
   const bg = L('x:frame', 'One AEM author, cut through its layers');
   s('text', { class: 'x-title', x: G.frameX, y: 20 }, bg, 'AEM author');
-  s('text', { class: 'x-sum', x: G.frameX, y: 38 }, bg, `Reads ${nRead} areas · writes ${nWrite} ${nWrite === 1 ? 'place' : 'places'}, its own · sends one sealed file a day, only after consent`);
+  s('text', { class: 'x-sum', x: G.frameX, y: 38 }, bg, `Reads ${nRead} areas · writes ${nWrite} repository ${nWrite === 1 ? 'folder' : 'folders'}, its own · sends one sealed file a day, only after consent`);
   bands.forEach((b) => {
     s('rect', {
       class: `x-band ${b.spec.thin ? 'base' : `b${b.idx % 2}`}`, x: G.frameX, y: b.y, width: G.frameR - G.frameX, height: b.height,

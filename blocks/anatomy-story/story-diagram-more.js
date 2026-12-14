@@ -338,7 +338,7 @@ function buildDirection(F, R, L) {
 
   const nm = L('dir:none', 'No model code in AEM');
   s('text', { class: 'gate-t', x: RCOL, y: 80 }, nm, 'No model code in AEM');
-  s('text', { class: 'stop-n', x: RCOL, y: 93 }, nm, 'connectors deleted 2026-10-22');
+  s('text', { class: 'stop-n', x: RCOL, y: 93 }, nm, 'no model code or model key');
   R.focusable(nm, {
     title: 'No model code in AEM', lines: [st[0]].filter(Boolean), evidence: 'HouseRulesSourceGuardTest.noHelperSourceHoldsModelCode', proof: 'test',
   });
@@ -390,7 +390,7 @@ function buildDirection(F, R, L) {
   const ag = L('dir:agent', 'FluffyJaws, a model outside AEM');
   wire(ag, [[309, 605], [315, 605]], 'w-ink docs');
   node(ag, {
-    x: 316, y: 584, w: 132, title: 'FluffyJaws', subs: ['a model over the runs', 'outside AEM'], status: 'designed',
+    x: 316, y: 584, w: 132, title: 'FluffyJaws', subs: ['answers with a model', 'outside AEM'], status: 'designed',
   });
   R.focusable(ag, {
     title: dir.title || 'Models outside AEM', lines: [st[3], st[0]].filter(Boolean), evidence: dir.source, proof: 'docs',

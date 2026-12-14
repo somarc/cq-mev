@@ -42,7 +42,7 @@ export function buildScenes(F, labelsOf) {
   };
   S.outbound = {
     ch: 2,
-    alt: 'The same cross-section. One dashed line leaves the cq-mev-fleet column: the outbox file, one a UTC day, signed and sealed to csme-workspace’s key. It passes a consent gate outside the author: the package installs disabled, a listed admin must consent, and AEM opens no connection. No other line leaves the author.',
+    alt: 'The same cross-section. One dashed line leaves the cq-mev-fleet column: the outbox file, one a UTC day, signed and sealed to csme-workspace’s key. It passes the consent gate that cq-mev-fleet checks inside the author: the package installs disabled, a listed admin must consent, and AEM opens no connection. No other line leaves the author.',
     scene: {
       view: 'boundary', on: X_ALL, quiet: ['x:row:*', 'x:tile:*', 'x:store', 'x:strip:capture', 'x:strip:ui'], hi: ['x:outbox', 'x:strip:fleet', 'x:outbox-store'],
     },
@@ -202,7 +202,7 @@ export function buildScenes(F, labelsOf) {
   };
   S.rules = {
     ch: 9,
-    alt: 'The whole boundary again: cq-mev reads the six layers, writes only its own records in two folders, and its one outbound path, the outbox file, leaves only after a listed admin consents.',
+    alt: 'The whole boundary again: cq-mev reads the six layers, writes only its own records in two repository folders and one configuration of its own, and its one outbound path, the outbox file, leaves only after a listed admin consents.',
     scene: { view: 'boundary', on: X_ALL, hi: ['x:store', 'x:outbox-store', 'x:outbox'] },
   };
   return S;

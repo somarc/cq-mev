@@ -333,7 +333,7 @@
    "states": [
     {
      "state": "warm",
-     "example": "live heap >= 75 %, GC >= 10 %",
+     "example": "live heap >= 75 %, GC >= 10 %, a queue at the 10-job load cap, >= 1,000 observation changes",
      "answer": "runs, and says so"
     },
     {
@@ -343,7 +343,7 @@
     },
     {
      "state": "backed-up",
-     "example": "capture queue suspended or >= 10 jobs; >= 7,500 observation changes",
+     "example": "capture queue suspended, stalled or holding >= 10 of its own runs; >= 7,500 observation changes",
      "answer": "503 queues_backed_up; no override"
     },
     {
@@ -1330,7 +1330,7 @@
    "to": "/var/cq-mev-fleet/outbox",
    "kind": "repository",
    "who": "service user cq-mev-fleet-service",
-   "what": "The outbox's day records and the consent; it adds and updates them and never removes one",
+   "what": "The outbox's day records, its consent and its pseudonym key; it adds and updates them and never removes one",
    "enforcedBy": "FleetRulesSourceGuardTest.onlyTheOutboxsStoreWritesTheRepositoryAndOnlyItsOwnRecords",
    "proof": "test"
   },
@@ -1369,7 +1369,7 @@
    "to": "RepoInit: users, groups, /var/cq-mev-capture, /var/cq-mev-fleet, ACLs",
    "kind": "install",
    "who": "package install",
-   "what": "Two service users, the operators group, the /var folders and their ACLs",
+   "what": "The capture package: cq-mev-capture-service, the operators group, /var/cq-mev-capture and its ACLs; the fleet package: cq-mev-fleet-service and /var/cq-mev-fleet/outbox",
    "proof": "docs"
   }
  ],
@@ -1719,7 +1719,7 @@
      "blocks": [
       "job-service"
      ],
-     "text": "A recipe sealed at submission reads now, with the operator's own session, and seals its snapshot in the request. Every other recipe is queued as a Sling job on topic com/adobe/mev/capture/assess; four of them (index complexity, blob store, settings, replication agents) also read one part with the operator's session at submission and carry it into the job.",
+     "text": "A recipe sealed at submission reads now, with the operator's own session, and seals its snapshot in the request. Then every run is queued as a Sling job on topic com/adobe/mev/capture/assess; four of the recipes sealed in the job (index complexity, blob store, settings, replication agents) also read one part with the operator's session at submission and carry it into the job.",
      "evidence": "JobService.submit*"
     },
     {
@@ -1727,7 +1727,7 @@
       "job-service",
       "recipes-oak"
      ],
-     "text": "The ordered queue runs one job at a time. The recipe reads only what its recipe allows, within a fixed budget, and records what it couldn't see.",
+     "text": "The ordered queue runs one job at a time. A run sealed at submission is only assessed; any other run captures once, reads only what its recipe allows, within a fixed budget, and records what it couldn't see.",
      "evidence": "per-recipe source guards (#327)"
     },
     {
@@ -1742,7 +1742,7 @@
       "store",
       "catalogs"
      ],
-     "text": "The catalog assesses the sealed document only. A retry never captures again. A later catalog adds an assessment layer; the snapshot stays sealed.",
+     "text": "The catalog assesses the sealed document only, and the result is then sealed. A retry never captures a sealed snapshot again. A later catalog adds an assessment layer; the snapshot stays sealed.",
      "evidence": "docs/GUIDE.md glossary: Seal"
     },
     {
@@ -1822,7 +1822,7 @@
      "blocks": [
       "catalogs"
      ],
-     "text": "Find the package under Landmines: uninstall-reverts-to-first-install, uninstall-deletes-root (critical, proven from creation dates), uninstall-may-delete-root (a size heuristic), install-rewrites-acls."
+     "text": "Find the package under Landmines: uninstall-reverts-to-first-install and uninstall-deletes-root (critical, proven from creation dates). Under Stinks: uninstall-may-delete-root (warn, a size heuristic) and install-rewrites-acls (warn)."
     },
     {
      "blocks": [
@@ -2263,7 +2263,7 @@
  "direction": {
   "title": "Models live with the fleet, outside AEM",
   "statements": [
-   "No model code or model credential runs in AEM (decision of 2026-10-22). The model connectors and the hosted question were deleted, and bundle-publisher-inference@2 is retired.",
+   "No model code or model key runs in AEM (decision of 2026-10-22).",
    "The outbox is the only path out: one signed file a UTC day, sealed to csme-workspace's ML-KEM-1024 key (outbox v4). AEM opens no connection; a collector outside AEM takes the file from a local folder.",
    "Nothing leaves before a listed admin reads the preview and consents to the file's terms, its folder and both keys. A change to any of them stops the file.",
    "Models reason only over the runs that the outbox carries: csme-workspace reads them outside AEM, and FluffyJaws answers 'what is going on with this AEM?' over them. Model advice stays apart from the evidence. The reader is a draft, not live.",
