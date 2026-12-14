@@ -311,6 +311,26 @@ header .nav-ext {
     padding: 0 28px;
   }
 
+  /* the brand keeps its width; a full menu (four levels and nine chapters in mono) never runs over it */
+  header .nav-brand {
+    flex: none;
+  }
+
+  /* a page with chapters needs the room: its brand keeps the icon and the wordmark, not the tagline */
+  header nav:has(.nav-chapters) .nav-tagline {
+    display: none;
+  }
+
+  /* the levels and the tools keep their width; the chapters give way and scroll if the line is still too short */
+  header .nav-menu .nav-levels,
+  header .nav-menu .nav-tools {
+    flex: none;
+  }
+
+  header .nav-menu {
+    min-width: 0;
+  }
+
   header .nav-toggle {
     display: none;
   }
@@ -336,6 +356,9 @@ header .nav-ext {
 
   header .nav-chapters {
     gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   header .nav-menu .nav-levels {
@@ -382,9 +405,9 @@ header .nav-ext {
     position: relative;
     align-items: center;
     gap: 0;
-    padding: 0 8px;
+    padding: 0 7px;
     border: 0;
-    font-size: 13.5px;
+    font-size: 12.5px;
     transition: color 0.15s;
   }
 
@@ -395,9 +418,9 @@ header .nav-ext {
   header .nav-chapters a::after {
     content: '';
     position: absolute;
-    right: 8px;
-    bottom: -1px;
-    left: 8px;
+    right: 7px;
+    bottom: 0;
+    left: 7px;
     height: 2px;
     background: var(--nav-ink);
     transform: scaleX(0);
@@ -497,5 +520,18 @@ header .nav-ext {
 @media print {
   header {
     display: none;
+  }
+}
+
+/* the nav is at most 1424 px wide, so from 1280 px a page with eight or more chapters keeps the icon and hides the
+   wordmark, as below 1280 px */
+@media (width >= 1280px) {
+  header nav:has(.nav-chapters li:nth-child(8)) .nav-wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
