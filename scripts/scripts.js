@@ -12,6 +12,20 @@ import {
   buildBlock,
 } from './aem.js';
 
+/*
+ * Canvas (DA quick-edit) signal: decided at module evaluation, before any decoration.
+ * Blocks read html[quick-edit] directly (they don't import this module: fragment.js does,
+ * and a block that imports it again would wait on it).
+ */
+const params = new URLSearchParams(window.location.search);
+const QUICK_EDIT = params.has('quick-edit');
+if (QUICK_EDIT) document.documentElement.setAttribute('quick-edit', '');
+
+/** True inside DA Canvas / quick-edit. Gate interaction with it, never content. */
+export function isAuthoring() {
+  return document.documentElement.hasAttribute('quick-edit');
+}
+
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
     createHTML: (s) => s, // avoid stack overflow
@@ -177,13 +191,13 @@ async function loadTemplate(name, main) {
  * @param {Element} doc The container element
  */
 async function loadEager(doc) {
-  document.documentElement.lang = 'en';
+  doc.documentElement.lang = 'en';
   decorateTemplateAndTheme();
   const main = doc.querySelector('main');
   if (main) {
     decorateMain(main);
-    if (document.body.classList.contains('guide')) await loadTemplate('guide', main);
-    document.body.classList.add('appear');
+    if (doc.body.classList.contains('guide')) await loadTemplate('guide', main);
+    doc.body.classList.add('appear');
     await loadSection(main.querySelector('.section'), waitForFirstImage);
   }
 
@@ -202,10 +216,12 @@ async function loadEager(doc) {
  * @param {Element} doc The container element
  */
 async function loadLazy(doc) {
-  loadHeader(doc.querySelector('body > header'));
+  /* the chrome tolerates a body that Canvas replaced mid-load */
+  const header = doc.querySelector('body > header');
+  if (header) loadHeader(header);
 
   const main = doc.querySelector('main');
-  await loadSections(main);
+  if (main) await loadSections(main);
 
   const { hash, pathname, search } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
@@ -216,7 +232,8 @@ async function loadLazy(doc) {
   }
   if (hash && element) element.scrollIntoView();
 
-  loadFooter(doc.querySelector('body > footer'));
+  const footer = doc.querySelector('body > footer');
+  if (footer) loadFooter(footer);
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
@@ -227,14 +244,32 @@ async function loadLazy(doc) {
  * without impacting the user experience.
  */
 function loadDelayed() {
-  import('./consent-check.js');
+  if (!isAuthoring()) import('./consent-check.js');
   // load anything that can be postponed to the latest here
 }
 
-async function loadPage() {
-  await loadEager(document);
-  await loadLazy(document);
+/* One fully awaited path: Canvas calls it again after each body replacement. */
+export async function loadPage(doc = document) {
+  await loadEager(doc);
+  await loadLazy(doc);
   loadDelayed();
+}
+
+/* Load quick-edit ourselves, so preview.da.live serves this file unchanged.
+   Not awaited: see the note at the top. */
+if (QUICK_EDIT) {
+  let payload = {};
+  try {
+    const q = params.get('quick-edit');
+    payload = q && q !== 'on' ? JSON.parse(decodeURIComponent(q)) : {};
+  } catch { /* a plain flag */ }
+  // eslint-disable-next-line import/no-unresolved
+  import('https://da.live/nx/public/plugins/quick-edit/quick-edit.js')
+    .then(({ default: loadQuickEdit }) => loadQuickEdit(payload, loadPage))
+    .catch((error) => {
+      // eslint-disable-next-line no-console
+      console.warn('quick-edit unavailable outside Canvas', error);
+    });
 }
 
 loadPage();
