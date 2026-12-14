@@ -25,7 +25,9 @@ Loved media job: room (the 69-day film stays a link on receipt 0001; it no longe
 
 ## The five fields
 
-1. **Thesis.** An insight counts when it changes the server; every impact cq-mev claims comes with a receipt.
+1. **Thesis.** Ask what is going on with an AEM and get an answer with receipts; an insight counts when it changes the
+   server. The felt value is upstream (operator, 2026-12-14): the MEV console and FluffyJaws answers in csme-workspace,
+   potentially Adobe Coworker. cq-mev is the evidence underneath, not the headline.
 2. **System and depth.** Document-as-interface: the evidence is printed on thermal receipt paper and stamped; the claims
    sit on the field. A house system for this site. Not a kanban board, not a KPI dashboard, not a timeline widget.
 3. **Forbidden sibling.**
@@ -44,7 +46,10 @@ Loved media job: room (the 69-day film stays a link on receipt 0001; it no longe
 - **Law:** claims sit on the field in serif; evidence is printed on paper in mono and stamped. Nothing is printed that
   a sealed run or a record does not say.
 - **The measure:** i2i is a rate and a time. The rail counts its own receipts, so the rate cannot drift from the
-  receipts it shows.
+  receipts it shows. An answer is printed as a receipt too: rubric R8 makes every step name the finding that must be
+  gone from a later weekly run, which is the impact the rail counts.
+- **Words:** the answers' rubric R10 holds here: never "fixed" or "healthy", no score. cq-mev's own corrections are
+  "corrected"; a server's are "cleared".
 - **Silence:** no KPI tiles, no donuts, no dark mode, no loader, no scroll-jack, no second accent, no video in the hero,
   no ask (the operator's choice, 2026-12-14).
 - **Motion:** a receipt prints once, top to bottom, about 0.9 s, when it first enters the view. Never with

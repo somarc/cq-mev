@@ -1,0 +1,14 @@
+/* metadata: seen only in Canvas, as a quiet two-column table on its section's surface */
+.metadata {
+  display: grid;
+  gap: 2px;
+  font-family: var(--mono-font-family);
+  font-size: var(--evidence-font-size);
+  opacity: 0.75;
+}
+
+.metadata > div {
+  display: grid;
+  grid-template-columns: 10em minmax(0, 1fr);
+  gap: 1em;
+}
