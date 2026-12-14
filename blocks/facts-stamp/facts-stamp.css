@@ -1,9 +1,10 @@
 /* facts-stamp: meta from the facts file, or (variant rules) the house rules */
 .facts-stamp {
-  --fs-ink: #222323;
-  --fs-muted: #666963;
-  --fs-line: #dcded5;
-  --fs-mono: ui-monospace, sfmono-regular, consolas, monospace;
+  /* inherit the surrounding ink, so the stamp reads on paper and on the field (DIRECTION.md) */
+  --fs-ink: currentcolor;
+  --fs-muted: color-mix(in srgb, currentcolor 74%, transparent);
+  --fs-line: color-mix(in srgb, currentcolor 28%, transparent);
+  --fs-mono: var(--mono-font-family);
 
   font-size: 14px;
   line-height: 1.5;
