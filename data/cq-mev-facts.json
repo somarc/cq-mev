@@ -1,27 +1,28 @@
 {
  "meta": {
   "title": "cq-mev: what it reads, writes and sends",
-  "scope": "cq-mev-helper and its model connectors.",
-  "facts": "Recipe facts from cq-mev's recipe descriptor (#315) at commit b4c71b4, as released in v0.5.30 (2026-10-19). Counts and catalog versions checked against the cq-mev source of release v0.5.30 (commit 43d3e78); structure and flows compiled from the cq-mev source at main a36449e. Code facts only: no instance data.",
-  "cqMevCommit": "b4c71b4",
-  "release": "v0.5.30",
+  "scope": "cq-mev-capture, its optional console cq-mev-ui and its optional outbox cq-mev-fleet. No model code runs in AEM.",
+  "facts": "Recipe facts from cq-mev's recipe descriptor (#315) at commit b731490, as released in v0.7.1 (2026-12-11, release commit 4a75d3f). Counts, catalog versions, structure and flows checked against the cq-mev source of release v0.7.1. Code facts only: no instance data.",
+  "cqMevCommit": "b731490",
+  "release": "v0.7.1",
   "descriptorSchema": "cq-mev.recipe-descriptors.v1"
  },
  "counts": {
-  "contentPackages": 2,
-  "bundles": 5,
+  "contentPackages": 3,
+  "bundles": 3,
   "dsComponents": 18,
   "helperRoutes": {
-   "get": 18,
+   "get": 17,
    "post": 6
   },
-  "recipes": 17,
-  "catalogs": 9,
-  "diffViews": 3,
+  "recipes": 20,
+  "catalogs": 12,
+  "diffViews": 4,
   "pulseTiles": 4,
-  "captureCards": 15,
+  "captureCards": 19,
   "cardGroups": 5,
-  "callerSessionRecipes": 10
+  "callerSessionRecipes": 14,
+  "findingCatalogEntries": 300
  },
  "layers": {
   "consoleOrder": [
@@ -107,7 +108,7 @@
    "id": "job-queues",
    "layer": "sling",
    "label": "Sling job queues",
-   "detail": "In-memory queue statistics (at most 10 loaded jobs per topic)"
+   "detail": "In-memory queue statistics (at most 10 loaded jobs per topic), each queue's configuration and Sling's job counters"
   },
   {
    "id": "scheduler",
@@ -120,6 +121,12 @@
    "layer": "sling",
    "label": "Replication agents",
    "detail": "Agent MBean allowlist and queue statistics"
+  },
+  {
+   "id": "http",
+   "layer": "sling",
+   "label": "HTTP request statistics",
+   "detail": "Jetty's thread pool and request statistics, and Sling's request engine statistics (JMX attributes); never a host or port"
   },
   {
    "id": "workflow",
@@ -164,6 +171,12 @@
    "detail": "Service-user mappings and their users under /home"
   },
   {
+   "id": "truststore",
+   "layer": "osgi",
+   "label": "Global trust store",
+   "detail": "/etc/truststore through Granite's key store service: each entry's kind and each certificate's validity dates; never a key, a password or the store's bytes"
+  },
+  {
    "id": "oak-jmx",
    "layer": "oak",
    "label": "Oak JMX",
@@ -200,82 +213,99 @@
    "detail": "Windows under /conf/global, /apps, /libs and their history under /var/eventing/jobs"
   },
   {
+   "id": "principals",
+   "layer": "oak",
+   "label": "Users and groups",
+   "detail": "/home/users and /home/groups: memberships and counts, and whether a user has a local password (presence only); never a password, hash or token key, and a stored run names groups only"
+  },
+  {
+   "id": "version-storage",
+   "layer": "oak",
+   "label": "Version storage",
+   "detail": "A fixed 1/1,024 sample of /jcr:system/jcr:versionStorage and Oak's node counter; never keeps a path, UUID, node name or label"
+  },
+  {
    "id": "jvm",
    "layer": "runtime",
    "label": "JVM",
-   "detail": "Live heap after collection and GC time"
+   "detail": "Live heap, GC time, threads, the process, JVM options and free disk space (MBeans, file-system metadata)"
   }
  ],
  "packages": [
   {
-   "id": "pkg-helper",
-   "name": "adobe/mev:cq-mev-helper",
-   "file": "cq-mev-helper-local-author-<version>.zip",
+   "id": "pkg-capture",
+   "name": "adobe/mev:cq-mev-capture",
+   "file": "cq-mev-capture-local-author-<version>.zip",
    "filterRoots": [
+    "/apps/cq-mev-capture/install",
+    "/apps/cq-mev-capture/osgiconfig",
+    "/adobe/mev/api",
     "/apps/cq-mev-helper/install",
-    "/apps/cq-mev-helper/osgiconfig",
-    "/adobe/mev"
+    "/apps/cq-mev-helper/osgiconfig"
    ],
    "hosts": [
-    "b-helper",
-    "b-connector-api"
+    "b-capture"
    ],
-   "required": true
+   "required": true,
+   "note": "The bundle every instance gets: the recipes, the scheduled captures, the sealed store and the read-only API. The two cq-mev-helper roots ship empty, so an install removes the helper of a release before v0.6.0 (#872)."
   },
   {
-   "id": "pkg-connectors",
-   "name": "adobe/mev:cq-mev-connectors",
+   "id": "pkg-ui",
+   "name": "adobe/mev:cq-mev-ui",
+   "file": "cq-mev-ui-<version>.zip",
    "filterRoots": [
-    "/apps/cq-mev-connectors/install"
+    "/apps/cq-mev-ui/install",
+    "/adobe/mev/ui",
+    "/adobe/mev/settings",
+    "/apps/cq/core/content/nav/tools/operations/cq-mev"
    ],
    "hosts": [
-    "b-jev",
-    "b-anthropic",
-    "b-openai"
+    "b-ui"
    ],
    "required": false,
-   "note": "Optional. Installs disabled. No key may be configured on any instance until corporate guidance permits it."
+   "note": "Optional: the console for ad-hoc capture and review. It needs the capture package of the same release (API 1.4). No service user, no configuration."
+  },
+  {
+   "id": "pkg-fleet",
+   "name": "adobe/mev:cq-mev-fleet",
+   "file": "cq-mev-fleet-<version>.zip",
+   "filterRoots": [
+    "/apps/cq-mev-fleet/install",
+    "/apps/cq-mev-fleet/osgiconfig"
+   ],
+   "hosts": [
+    "b-fleet"
+   ],
+   "required": false,
+   "note": "Optional; installs disabled. It writes the daily outbox file only after an administrator sets its keys and folder and a listed admin consents. AEM opens no connection."
   }
  ],
  "bundles": [
   {
-   "id": "b-helper",
-   "bsn": "com.adobe.aem.cq-mev-helper",
-   "module": "cq-mev-helper",
-   "exports": [],
-   "package": "pkg-helper"
-  },
-  {
-   "id": "b-connector-api",
-   "bsn": "com.adobe.aem.cq-mev-connector-api",
-   "module": "connectors/api",
+   "id": "b-capture",
+   "bsn": "com.adobe.aem.cq-mev-capture",
+   "module": "cq-mev-capture",
    "exports": [
-    "com.adobe.aem.mev.connector 1.1.0",
-    "com.adobe.aem.mev.connector.support 1.1.0"
+    "com.adobe.aem.mevcapture.api 1.4.0"
    ],
-   "package": "pkg-helper",
-   "note": "The contract only; it can't reach a model"
+   "package": "pkg-capture",
+   "note": "The access rule, the requests that change state, the one seal verifier (Seals) and the contract files, for the console and the outbox"
   },
   {
-   "id": "b-jev",
-   "bsn": "com.adobe.aem.cq-mev-connector-jev",
-   "module": "connectors/jev",
+   "id": "b-ui",
+   "bsn": "com.adobe.aem.cq-mev-ui",
+   "module": "cq-mev-ui",
    "exports": [],
-   "package": "pkg-connectors"
+   "package": "pkg-ui",
+   "note": "Imports com.adobe.aem.mevcapture.api [1.4,2)"
   },
   {
-   "id": "b-anthropic",
-   "bsn": "com.adobe.aem.cq-mev-connector-anthropic",
-   "module": "connectors/anthropic",
+   "id": "b-fleet",
+   "bsn": "com.adobe.aem.cq-mev-fleet",
+   "module": "cq-mev-fleet",
    "exports": [],
-   "package": "pkg-connectors"
-  },
-  {
-   "id": "b-openai",
-   "bsn": "com.adobe.aem.cq-mev-connector-openai",
-   "module": "connectors/openai",
-   "exports": [],
-   "package": "pkg-connectors"
+   "package": "pkg-fleet",
+   "note": "Imports com.adobe.aem.mevcapture.api [1.3,2); no HTTP client"
   }
  ],
  "gates": [
@@ -286,7 +316,7 @@
     "Web.authorize",
     "WebConsoleAccess"
    ],
-   "rule": "Both must pass: the helper's marker check with the caller's own session (cq-mev-helper-operators, cq-mev-helper-inference-operators, administrators) AND the instance's Felix Web Console rule (default users = [admin]).",
+   "rule": "Both must pass: the capture layer's marker check with the caller's own session (cq-mev-capture-operators, administrators) AND the instance's Felix Web Console rule (default users = [admin]). The console's routes take the same rule through the exported API.",
    "answers": [
     "403 access_denied",
     "503 access_check_failed (not a denial)"
@@ -299,7 +329,7 @@
    "classes": [
     "RunConditions"
    ],
-   "rule": "Checked before every capture.",
+   "rule": "Checked before every capture, with the heap of the captures already running (#922).",
    "states": [
     {
      "state": "warm",
@@ -313,7 +343,7 @@
     },
     {
      "state": "backed-up",
-     "example": "helper queue suspended or >= 10 jobs; >= 7,500 observation changes",
+     "example": "capture queue suspended or >= 10 jobs; >= 7,500 observation changes",
      "answer": "503 queues_backed_up; no override"
     },
     {
@@ -330,20 +360,20 @@
    "classes": [
     "JobService"
    ],
-   "rule": "content-architecture, sling-jobs, packages, htl-use-classes and workflow-instances each allow one capture at a time.",
+   "rule": "Each recipe sealed at submission allows one capture of that recipe at a time; the ordered queue runs one job at a time.",
    "answers": [
     "409 capture_in_progress"
    ]
   },
   {
    "id": "consent",
-   "label": "Exact-payload consent",
+   "label": "Outbox consent",
    "classes": [
-    "InferenceServlet",
-    "PublisherInference"
+    "OutboxStep",
+    "OutboxSettings"
    ],
-   "rule": "A hosted question sends nothing before the operator reviews the exact bytes; consent binds requestHash = provider + endpoint + model + body. An uncertain dispatch is never retried.",
-   "evidence": "test-question-ui.cjs (consent tests, PR #334)"
+   "rule": "The outbox writes a file only while a listed admin's standing consent holds. The consent binds the file's terms, its folder and both keys; a change to any of them stops the file until a listed admin confirms again.",
+   "evidence": "OutboxStepTest"
   }
  ],
  "blocks": [
@@ -352,12 +382,14 @@
    "label": "Console",
    "group": "surface",
    "status": "built",
-   "summary": "/adobe/mev/ui: one static page, vanilla JS, strict CSP, text-only rendering.",
+   "summary": "/adobe/mev/ui, the optional cq-mev-ui package (#872): one static page, vanilla JS, strict CSP, text-only rendering.",
    "parts": [
     "UiServlet",
-    "ui/index.html (756 lines)",
-    "ui/app.js (3,634 lines)",
-    "ui/app.css"
+    "RoleServlet",
+    "MaintenanceServlet",
+    "ui/index.html (1,153 lines)",
+    "ui/app.js (9,776 lines)",
+    "ui/app.css (1,650 lines)"
    ]
   },
   {
@@ -365,10 +397,11 @@
    "label": "Native routes",
    "group": "edge",
    "status": "built",
-   "summary": "24 exact URI templates. GETs bypass Sling request processing (#170), so pages, pulse and run reads keep answering when Sling fails. POSTs go through Sling.",
+   "summary": "23 exact URI templates, 17 GET and 6 POST: 14 the capture layer's own (the run by hand, POST jobs.json, since API 1.4) and 9 that the console's servlets declare. GETs bypass Sling request processing (#170), so pages, pulse and run reads keep answering when Sling fails. POSTs go through Sling.",
    "parts": [
-    "NativeRoutes (24 RequestProcessor registrations)",
-    "jcr_root/adobe/mev/.content.xml (12 nodes)"
+    "NativeRoutes (17 GET and 6 POST registrations)",
+    "jcr_root/adobe/mev/api/.content.xml (10 route nodes)",
+    "mev.routes of UiServlet, RoleServlet and MaintenanceServlet"
    ]
   },
   {
@@ -376,11 +409,11 @@
    "label": "Access gate",
    "group": "gate",
    "status": "built",
-   "summary": "Every page, API route and the pulse pass Web.authorize.",
+   "summary": "Every page, API route and the pulse pass Web.authorize; the console's routes take the same rule through the exported API.",
    "parts": [
     "Web.authorize",
     "WebConsoleAccess",
-    "/var/cq-mev-helper/{access,inference-access,credential-admin,maintenance-admin} markers"
+    "/var/cq-mev-capture/{access,maintenance-admin} markers"
    ]
   },
   {
@@ -388,14 +421,14 @@
    "label": "API v1",
    "group": "edge",
    "status": "built",
-   "summary": "/adobe/mev/api/v1: jobs, a ZIP download of selected runs, recipes, relationships, pulse, purge, run pins, inference, settings, content roots and roll-up.",
+   "summary": "/adobe/mev/api/v1: jobs and the run by hand, a ZIP download of selected runs, recipes, relationships, pulse, purge preview, settings, content roots and roll-up. Seals are checked on read (#1078).",
    "parts": [
     "ApiServlet",
     "RelationshipsServlet",
     "PulseServlet",
     "PurgeServlet",
-    "InferenceServlet",
-    "SettingsServlet"
+    "SettingsServlet",
+    "RunsDownload"
    ]
   },
   {
@@ -403,9 +436,20 @@
    "label": "Run conditions",
    "group": "gate",
    "status": "built",
-   "summary": "Don't throw fuel on a hot instance; don't add a capture to a backed-up queue.",
+   "summary": "Don't throw fuel on a hot instance; don't add a capture to a backed-up queue. The gate adds the heap of the captures already running.",
    "parts": [
-    "RunConditions"
+    "RunConditions",
+    "RunningCaptures"
+   ]
+  },
+  {
+   "id": "recipe-availability",
+   "label": "Recipe availability",
+   "group": "gate",
+   "status": "built",
+   "summary": "An OSGi allowlist of the recipes that may start a run (#872). Without it every recipe is enabled; a recipe that isn't answers 403 recipe_not_enabled.",
+   "parts": [
+    "RecipeAvailability"
    ]
   },
   {
@@ -427,7 +471,7 @@
     "observation",
     "jvm"
    ],
-   "readsSource": "cq-mev-helper/README.md, Reading the pulse"
+   "readsSource": "cq-mev-capture/README.md, Reading the pulse"
   },
   {
    "id": "job-service",
@@ -437,9 +481,9 @@
    "summary": "Submits captures, consumes them as Sling jobs on one ordered queue, and reconciles every 30 s.",
    "parts": [
     "JobService (submit*, JobConsumer)",
-    "topic com/adobe/mev/helper/assess",
-    "queue cq-mev-helper (ORDERED, maxparallel 1, 2 retries)",
-    "cq-mev-helper-reconciliation (every 30 s)"
+    "topic com/adobe/mev/capture/assess",
+    "queue cq-mev-capture (ORDERED, maxparallel 1, 2 retries)",
+    "cq-mev-capture-reconciliation (every 30 s)"
    ]
   },
   {
@@ -453,8 +497,8 @@
     "htl-use-classes@1",
     "bundle-provenance@1",
     "osgi-settings@1",
+    "trust-store@1",
     "local-bundle-runtime-evidence@1",
-    "bundle-publisher-inference@2",
     "client-libraries@1"
    ]
   },
@@ -468,7 +512,9 @@
     "repository-vitals@1",
     "index-complexity@1",
     "blob-store@1",
-    "blob-integrity@1"
+    "blob-integrity@1",
+    "users-and-groups@1",
+    "version-storage@1"
    ]
   },
   {
@@ -478,6 +524,7 @@
    "layer": "sling",
    "status": "built",
    "parts": [
+    "runtime-vitals@1",
     "scheduler-threads@1",
     "replication-agents@1",
     "sling-jobs@1",
@@ -509,10 +556,12 @@
    "label": "Sealed store",
    "group": "core",
    "status": "built",
-   "summary": "Seals each snapshot with its SHA-256 in one save; never changes it. Per-recipe folders, newest 100 runs per recipe, a byte budget (#330).",
+   "summary": "Seals each snapshot with its SHA-256 in one save and checks the seal on every read (#1078); never changes it. A stored run gains assessment layers while its snapshot stays sealed (#1082). Per-recipe folders, newest 100 runs per recipe, a 1 GiB byte budget (#330).",
    "parts": [
     "JobStore",
-    "/var/cq-mev-helper/jobs/<recipe>/<uuid>/{metadata,snapshot,result}",
+    "Seals",
+    "/var/cq-mev-capture/jobs/<recipe>/<uuid>/{metadata,snapshot,result}",
+    "/var/cq-mev-capture/scheduled (the scheduler's records)",
     "purge (administrators, and the scheduler before each phase)"
    ]
   },
@@ -521,18 +570,21 @@
    "label": "Catalogs",
    "group": "core",
    "status": "built",
-   "summary": "Deterministic checks over a sealed snapshot. No repository or runtime call.",
+   "summary": "Deterministic checks over a sealed snapshot. No repository or runtime call. The finding catalog names 300 checks.",
    "parts": [
     "osgi-stinks@8",
-    "content-stinks@7",
-    "package-stinks@4",
+    "content-stinks@8",
+    "package-stinks@5",
     "sling-job-stinks@3",
     "htl-use-stinks@2",
     "workflow-stinks@9",
-    "settings-stinks@4",
+    "settings-stinks@5",
     "client-library-stinks@1",
     "blob-integrity-stinks@1",
-    "recipe grades (5 recipes)"
+    "principal-stinks@2",
+    "version-stinks@1",
+    "trust-store-stinks@1",
+    "recipe grades (6 recipes)"
    ]
   },
   {
@@ -540,19 +592,33 @@
    "label": "Diffs",
    "group": "core",
    "status": "built",
-   "summary": "New since an earlier run, by subject key.",
+   "summary": "New since an earlier run, by subject key. The three catalog diffs re-assess both runs with today's catalog; the index complexity diff compares the two stored results.",
    "parts": [
     "StinkDiff (osgi-stinks-diff.v1)",
     "ContentDiff (content-stinks-diff.v1)",
-    "PackageDiff (package-stinks-diff.v1)"
-   ]
+    "PackageDiff (package-stinks-diff.v1)",
+    "IndexComplexityDiff (index-complexity-diff.v1)"
+   ],
+   "none": [
+    "sling-job-stinks",
+    "htl-use-stinks",
+    "workflow-stinks",
+    "settings-stinks",
+    "client-library-stinks",
+    "blob-integrity-stinks",
+    "principal-stinks",
+    "version-stinks",
+    "trust-store-stinks",
+    "the other recipe grades"
+   ],
+   "noneIssue": 1096
   },
   {
    "id": "questions",
    "label": "Explain and questions",
    "group": "core",
    "status": "built",
-   "summary": "Answers from saved graphs without capturing: Explain, local questions, class visibility.",
+   "summary": "Answers from saved graphs without capturing: Explain, local questions, class visibility. No model is called.",
    "parts": [
     "OsgiDiagnosis",
     "OsgiQuestions (captured-component-state@1)",
@@ -560,50 +626,29 @@
    ]
   },
   {
-   "id": "inference",
-   "label": "Hosted question",
+   "id": "outbox",
+   "label": "Outbox",
    "group": "outbound",
    "status": "built",
-   "summary": "One reviewed question: five manifest fields of one bundle. Off: no keys.",
+   "summary": "cq-mev-fleet: one signed file a UTC day of the day's sealed runs, sealed to csme-workspace's ML-KEM-1024 key (outbox v4), into a local folder, only while a listed admin's consent holds. The only path out; AEM opens no connection.",
    "parts": [
-    "PublisherInference",
-    "Connectors (helper side)",
-    "InferenceServlet"
-   ]
-  },
-  {
-   "id": "connector-api",
-   "label": "Connector contract",
-   "group": "outbound",
-   "status": "built",
-   "summary": "Shipped in the helper package; can't reach a model by itself.",
-   "parts": [
-    "ModelConnector",
-    "BoundedConnector",
-    "ProtectedSettings"
-   ]
-  },
-  {
-   "id": "connectors",
-   "label": "Provider connectors",
-   "group": "outbound",
-   "status": "built",
-   "summary": "jev, anthropic, openai. Optional package; installs disabled; no keys.",
-   "parts": [
-    "JevConnector",
-    "AnthropicConnector",
-    "OpenAiConnector"
+    "OutboxStep",
+    "OutboxWriter",
+    "OutboxSeal (HPKE ML-KEM-1024, AES-256-GCM)",
+    "Signer (RSA-3072 PSS)",
+    "OutboxStore (/var/cq-mev-fleet/outbox)",
+    "OutboxFolder"
    ]
   },
   {
    "id": "settings",
-   "label": "Settings page",
+   "label": "Settings view",
    "group": "surface",
    "status": "built",
-   "summary": "/adobe/mev/settings: connector key enrollment (administrators; don't) and the read-only instance-role declaration.",
+   "summary": "/adobe/mev/settings: the instance role, the environment, which recipes are enabled and the scheduled captures, read-only; an administrator saves the Instance role.",
    "parts": [
     "SettingsServlet",
-    "ui/settings.html",
+    "RoleServlet",
     "InstanceRole"
    ]
   },
@@ -615,7 +660,8 @@
    "issue": 188,
    "summary": "An administrator pins a run so no purge deletes it, at most 5 per recipe, and a diff can compare against it (#188). Pending: change points, and a purge preview that says what each run is worth.",
    "parts": [
-    "PurgeServlet (pins)"
+    "MaintenanceServlet (POST pins.json)",
+    "JobStore"
    ]
   },
   {
@@ -624,18 +670,19 @@
    "group": "core",
    "status": "built",
    "issue": 189,
-   "summary": "Weekly around the full-compaction window, under the service user, never during compaction (#189). Off until an administrator enables it; before each phase it purges only the oldest unprotected runs, with a purge record.",
+   "summary": "Weekly around the full-compaction window, under the service user, never during compaction, and an optional daily cadence (#189). Off until an administrator enables it; before each phase it purges only the oldest unprotected runs, with a purge record.",
    "parts": [
-    "ScheduledCaptures"
+    "ScheduledCaptures",
+    "ScheduledCadence"
    ]
   },
   {
    "id": "health-checks",
    "label": "Health checks cq-mev-live and cq-mev-evidence",
    "group": "surface",
-   "status": "designed",
+   "status": "deferred",
    "issue": 190,
-   "summary": "For a managed-services provider's upstream alerting. OK never means healthy."
+   "summary": "For a managed-services provider's upstream alerting. Deferred. OK never means healthy."
   },
   {
    "id": "launches",
@@ -670,11 +717,14 @@
    ],
    "readsFrom": [
     "OSGi framework: bundles, wiring and start levels",
+    "Each bundle's `DynamicImport-Package` patterns, and an unresolved bundle's mandatory `Import-Package` entries (names and version ranges only)",
+    "Service references: registrations, bindings and allowlisted registration properties (an `AdapterFactory`'s adapters and adaptables)",
     "Declarative Services runtime records",
-    "ConfigurationAdmin: PIDs and change counts only"
+    "ConfigurationAdmin: PIDs and change counts only",
+    "Each bundle's location and each failed component's activation-failure text, in memory: it keeps only a reduced form (the location's kind, root and installing bundle; the failure's category and exception class names)"
    ],
    "cost": "The heaviest: about 18 KB of graph per bundle, up to 2,000 bundles, stored gzipped. Memory is checked before capture and before every read",
-   "neverReads": "Service objects, configuration values (only PID and change count), raw bundle locations, activation-failure text",
+   "neverReads": "Service objects, configuration values (only PID and change count); it reads raw bundle locations and activation-failure text in memory and keeps only a reduced form (kind, root, the installing bundle; a failure category and the exception class name)",
    "areas": [
     "osgi-framework",
     "scr",
@@ -696,11 +746,13 @@
     "HtlUseTest#theCaptureReadsOnlyItsAllowlistAndNeverLoadsRendersQueriesOrWrites"
    ],
    "readsFrom": [
-    "`data-sly-use` identifiers in HTL scripts under `/apps`",
-    "Bundle exports and entries"
+    "The text of each HTL script under `/apps` (at most 512 KiB), in memory: it keeps only the `data-sly-use` identifiers and their line numbers",
+    "Each folder's `sling:resourceSuperType` under `/apps`",
+    "Bundle exports and entries: each bundle's current revision, its declared package capabilities, its `Bundle-ClassPath`, `Fragment-Host` and `Require-Bundle` headers, and `Bundle.getEntry` of a class file",
+    "The page counts of the newest `content-architecture@1` run of each root (helper records)"
    ],
    "cost": "Walks `/apps` (300,000 nodes, 20 s)",
-   "neverReads": "Script text beyond `data-sly-use` identifiers; never loads a class or renders; `/libs`",
+   "neverReads": "Script text beyond `data-sly-use` identifiers (it reads each script in memory and keeps only those); never loads a class or renders; `/libs`",
    "areas": [
     "htl-apps",
     "osgi-framework"
@@ -727,7 +779,7 @@
     "Each bundle's location, reduced to a delivery label; the location isn't kept"
    ],
    "cost": "Small: manifest metadata",
-   "neverReads": "Anything beyond allowlisted manifest headers and each bundle's location, reduced to a delivery label and never kept; never calls a model, even with hosted inference enabled",
+   "neverReads": "Anything beyond allowlisted manifest headers and each bundle's location, reduced to a delivery label and never kept; keeps Bundle-License only as the license ID it recognizes, Bundle-DocURL only as its scheme and whether its host is Adobe's or Apache's (#1015), Bundle-Vendor only for a recognized publisher, and Bundle-Name only for a bundle that the product delivered (#1035); never calls a model",
    "areas": [
     "osgi-framework"
    ]
@@ -745,24 +797,54 @@
     "capture:installer"
    ],
    "diff": null,
-   "findings": "settings-stinks@4",
+   "findings": "settings-stinks@5",
    "guard": [
     "OsgiSettingsTest#sourceNeverReadsBeyondTheAllowlistOrInvokesAnything",
     "ServiceUsersTest#sourceReadsTheMappingKeyAndLooksAccountsUpByIdOnly",
-    "OsgiSettingsTest#externalIdentityLookupsSourceCallsOnlyTheTwoManagerLookups"
+    "OsgiSettingsTest#externalIdentityLookupsSourceCallsOnlyTheTwoManagerLookups",
+    "SegmentStoreHotfixesTest#theHelperReadsOnlyTheTwoNamedPropertiesForThisAndNeverTheInputArguments"
    ],
    "readsFrom": [
-    "Allowlisted keys of a fixed list of configuration PIDs",
-    "OSGi installer registrations and worker threads",
-    "Service-user mappings and their accounts",
-    "Oak's identity provider and sync handler managers, asked by name"
+    "Allowlisted keys of a fixed list of configuration PIDs: `CSRFFilter`, `ReferrerFilter`, `ReferrerFilterAmendmentImpl`, `LuceneIndexProviderService`, `RevisionCleanupTask`, `SegmentNodeStoreService`, `QueryEngineSettingsService`, `JcrResourceResolverFactoryImpl`, `LogManager`, `LogManager.factory.config`, `com.adobe.granite.workflow.purge.Scheduler`, `VersionManagerImpl`, `QueueConfiguration`, `JcrInstaller`, four Groovy Console `DefaultConfigurationService` PIDs, `LoginAdminAllowList`, `LoginAdminAllowList.fragment`, `LoginAdminWhitelist`, `LoginAdminWhitelist.fragment`, `ExternalLoginModuleFactory`, `DefaultSyncHandler` and `HtmlLibraryManagerImpl`",
+    "The bundles that own those PIDs (symbolic name, version and state), and every installed bundle's symbolic name, in memory",
+    "Which DataStore PIDs are configured (`FileDataStore`, `S3DataStore`, `SharedS3DataStore`, `AzureDataStore`); this reads the S3 bucket name, or the Azure account and container names, in memory and keeps only the types",
+    "OSGi installer registrations (`UpdateHandler`, `OsgiInstaller`, the `JcrInstaller` component) and worker thread names and states",
+    "The installer MBean (`org.apache.sling.installer:type=Installer`): `Active` and `SuspendedSince`",
+    "Whether Oak's `ActiveDeletedBlobCollector` MBean is registered (its name only)",
+    "Service-user mappings (`ServiceUserMapperImpl` and its `.amended` factory) and their accounts under `/home/users` and `/home/groups`",
+    "Oak's identity provider and sync handler managers, asked by name",
+    "Three JVM system properties, each by its name: `oak.active.deletion.disabled`, `oak.compaction.legacy` and `oak.segment.cleanup.skipDanglingFutureReclaim`"
    ],
-   "cost": "A fixed list of 25 PIDs, plus thread names",
-   "neverReads": "Keys outside the allowlist, secrets, the installer's resource list, an identity provider or sync handler itself",
+   "cost": "A fixed list of 25 PIDs, plus thread names and three JVM flags by name",
+   "neverReads": "Keys outside the allowlist (it reads the S3 bucket, or the Azure account and container, in memory and keeps only the DataStore type), secrets, the installer's resource list, an identity provider or sync handler itself, any other system property (apart from the run context that every run seals) or the JVM's input arguments",
    "areas": [
     "configadmin",
     "service-users",
     "scheduler"
+   ]
+  },
+  {
+   "id": "trust-store@1",
+   "name": "Trust store",
+   "question": "Which certificates in the global trust store have expired, or expire within 30 days?",
+   "layer": "osgi",
+   "card": "truststore",
+   "sealed": "submission",
+   "callerSession": "The global trust store at `/etc/truststore`, through Granite's key store service",
+   "stages": [],
+   "diff": null,
+   "findings": "trust-store-stinks@1",
+   "guard": [
+    "TrustStoreTest#noCaptureLayerSourceOpensAKeyAPasswordOrAKeystoreBinary"
+   ],
+   "readsFrom": [
+    "The global trust store under `/etc/truststore`, through `KeyStoreService.getTrustStore` (Granite reads and unprotects its password)",
+    "Each entry's kind; each certificate's validity dates, and whether its subject equals its issuer, compared in memory"
+   ],
+   "cost": "One trust store load and one pass over its entries; at most 500 certificate rows",
+   "neverReads": "A private key, a password or a keystore's bytes itself (Granite loads the trust store), the HTTPS connector's keystore, aliases, subjects, issuers or serial numbers",
+   "areas": [
+    "truststore"
    ]
   },
   {
@@ -782,34 +864,15 @@
     "HouseRulesSourceGuardTest#bundleRuntimeEvidenceNeverReadsJarsConfigurationOrContent"
    ],
    "readsFrom": [
-    "One bundle's current revision and wiring"
+    "One bundle's current revision and wiring",
+    "Its identity (symbolic name, version, state and last change) and its manifest's `Bundle-ClassPath` header",
+    "Its location, in memory: it keeps only a reduced form (kind, root, the installing bundle)"
    ],
    "cost": "Small, one bundle",
-   "neverReads": "Service objects, JARs, configuration, content, installer data",
+   "neverReads": "Service objects, JARs, configuration, content, installer data; it reads the raw location in memory and keeps only a reduced form (kind, root, the installing bundle)",
    "areas": [
     "osgi-framework"
    ]
-  },
-  {
-   "id": "bundle-publisher-inference@2",
-   "name": "Model publisher suggestion",
-   "question": "Which publisher does a hosted model suggest for one bundle, from five reviewed manifest fields?",
-   "layer": "osgi",
-   "card": null,
-   "sealed": "submission",
-   "callerSession": null,
-   "stages": [],
-   "diff": null,
-   "findings": null,
-   "guard": [
-    "HouseRulesSourceGuardTest#publisherInferenceReadsOnlyItsSealedProvenanceSnapshot"
-   ],
-   "readsFrom": [
-    "Five manifest fields of one bundle, from a sealed `bundle-provenance@1` snapshot"
-   ],
-   "cost": "One paid request, after exact-payload review",
-   "neverReads": "Everything but five manifest fields of one bundle. **Not usable: no keys**",
-   "areas": []
   },
   {
    "id": "client-libraries@1",
@@ -823,16 +886,18 @@
    "diff": null,
    "findings": "client-library-stinks@1",
    "guard": [
-    "ClientLibrariesTest#theCaptureRunsOnlyItsIndexedQueryAndNeverCallsTheManagerOrReadsASource"
+    "ClientLibrariesTest#theCaptureRunsOnlyItsIndexedQueryAndNeverCallsTheManagerOrReadsASource",
+    "ClientLibrariesTest#theResourcesWalkSizesFromMetadataAndNeverOpensABody"
    ],
    "readsFrom": [
-    "One indexed query per allowed root for `cq:ClientLibraryFolder` nodes, run only when its EXPLAIN names an index",
+    "One indexed query per allowed root (`/apps`, `/libs`, `/etc`) for `cq:ClientLibraryFolder` nodes, run only when its EXPLAIN names an index",
     "Each library's properties and its `css.txt` and `js.txt` lists",
     "Each source's byte length",
-    "The HTML Library Manager's configuration, in memory"
+    "The type and byte length of each file in each library's own `resources` folder, after every library is read",
+    "The HTML Library Manager's configuration (`HtmlLibraryManagerImpl`), in memory"
    ],
    "cost": "One indexed query per root (5,000 rows, 100,000 resource reads, 20 s)",
-   "neverReads": "Source bodies; never calls the HTML Library Manager or builds a library; content outside `/apps`, `/libs` and `/etc`",
+   "neverReads": "Source and resource bodies; never calls the HTML Library Manager or builds a library; content outside `/apps`, `/libs` and `/etc`",
    "areas": [
     "clientlibs"
    ]
@@ -861,10 +926,11 @@
     "ApiSecurityTest#pulseReadsAttributesOnlyAndNeverInvokesOrWritesManagementState"
    ],
    "readsFrom": [
-    "Allowlisted Oak MBean attributes: indexing lanes, checkpoints, query engine and its slow-query list, repository statistics, observation, segment store, caches and sessions"
+    "Allowlisted Oak MBean attributes: indexing lanes (`IndexStats`), the local index copy (`IndexCopierStats`) and bad indexes (`LuceneIndex`), text extraction (`TextExtractionStats`), checkpoints (`CheckpointManager`), the query engine (`QueryEngineSettings`) and its slow-query list (`QueryStats`), repository statistics (`RepositoryStats`) and nine named Oak metrics (`Metrics`), observation (`ConsolidatedListenerStats`, `BackgroundObserverStats`) and each observer's queue (`ChangeProcessorStats`), the segment store (`FileStoreStats`, `SegmentRevisionGarbageCollection`, `RepositoryManagement`) and its commits (`SegmentStoreStats`), caches (`CacheStats`), sessions (`SessionStatistics`) and login-chain errors (`LoginModuleStats`)",
+    "One JVM system property by its name: `oak.query.slowScanLimit`, the threshold of Oak's slow-query list"
    ],
-   "cost": "JMX attributes only, 10 s deadline",
-   "neverReads": "MBean operations, error and log text, index contents, repository content; query statements and thread names are read in memory, reduced to shapes and categories, and never kept",
+   "cost": "JMX attributes and one system property by name, 10 s deadline",
+   "neverReads": "MBean operations, error and log text, index contents, repository content, any other system property (apart from the run context that every run seals); query statements and thread names are read in memory, reduced to shapes and categories, and never kept",
    "areas": [
     "oak-jmx",
     "observation"
@@ -886,19 +952,22 @@
     "capture:checkpoints",
     "capture:environment"
    ],
-   "diff": null,
+   "diff": "cq-mev.index-complexity-diff.v1",
    "findings": "grades",
    "guard": [
     "ApiSecurityTest#indexComplexityReadsAttributesOnlyAndNeverKeepsFailureTextOrInvokesOperations"
    ],
    "readsFrom": [
-    "Allowlisted Oak async-lane MBean attributes, twice, 15 s apart",
+    "Allowlisted Oak async-lane MBean attributes (`IndexStats`), twice, 15 s apart, the names and states of the lanes' indexer threads, and whether a lane MBean offers its catch-up operation (MBean metadata only)",
+    "Oak's bad indexes (`LuceneIndex`), oldest checkpoint (`CheckpointManager`), read limit (`QueryEngineSettings`), text-extraction settings (`TextExtractionStats`), segment store size (`FileStoreStats`), node store type (whether `DocumentNodeStore` is registered), cold standby mode (`Standby`) and the JVM's start time (`java.lang:type=Runtime`)",
+    "Bundle metadata only: oak-core's version and when it was installed or updated, and the product info provider's version",
     "Index definitions under `/oak:index`",
     "Oak's plan for Sling's vanity-path startup read (EXPLAIN only, no rows)",
-    "The index definitions the product ships, compared in memory with a baseline of its build"
+    "The index definitions the product ships, compared in memory with a baseline of its build",
+    "Oak's `LuceneIndex` MBean `IndexStats` attribute: per open Lucene index, its size, documents, maximum document, deleted documents, NRT size and documents, and suggester size (numbers only, at most 200 indexes, #955)"
    ],
-   "cost": "Two JMX samples 15 s apart, so other captures queue behind it",
-   "neverReads": "MBean operations (no catch-up, abort or pause); failure traces are reduced to a category in memory, and no message is kept",
+   "cost": "Two JMX samples 15 s apart, so other captures queue behind it, and one `IndexStats` read that Oak builds from every open Lucene index",
+   "neverReads": "MBean operations (no catch-up, abort or pause); failure traces are reduced to a category in memory, and no message is kept; `IndexStats`' text columns and the path of an index that isn't directly under `/oak:index`; of a changed product definition, a value or name that is a path, user information, a host name or a secret-like token, which is withheld unless the product's baseline or a product package names it (#1015)",
    "areas": [
     "oak-jmx",
     "oak-index"
@@ -926,15 +995,18 @@
     "ApiSecurityTest#blobStoreSourceNeverInvokesAnOperationOrReadsGlobalMarkStatsAConfigurationValueOrABinary"
    ],
    "readsFrom": [
-    "Allowlisted blob store and Blob GC MBean attributes",
-    "DataStore configuration PID identity",
-    "The declared instance role",
-    "Maintenance windows and their history",
+    "Allowlisted blob store (`BlobStoreStats`) and Blob GC (`BlobGarbageCollection`) MBean attributes",
+    "The caching DataStore's two caches (`CacheStats` named `DataStore-DownloadCache` and `DataStore-StagingCache`)",
+    "Active deletion's MBean (`ActiveDeletedBlobCollector`): `Disabled`, `ActiveDeletionUnsafe` and its status code",
+    "DataStore configuration PID identity (`FileDataStore`, `S3DataStore`, `SharedS3DataStore`, `AzureDataStore`)",
+    "A fingerprint of the S3 bucket name, or the Azure account and container names (#855)",
+    "The declared instance role, this JVM's run modes and its time zone",
+    "Maintenance windows under `/conf/global`, `/apps` and `/libs`, their tasks, and their history under `/var/eventing/jobs`; the names of the MBeans that a task's run condition names (names only)",
     "Oak's repository ID (the repository descriptor oak.clusterid)",
-    "Revision GC's state (the segment store's revision GC bean and RepositoryManagement's RevisionGCStatus)"
+    "Revision GC's state (the segment store's revision GC bean `SegmentRevisionGarbageCollection` and RepositoryManagement's RevisionGCStatus; whether a `Standby` or `DocumentNodeStore` MBean is registered)"
    ],
-   "cost": "JMX plus configuration PID identity and one repository descriptor",
-   "neverReads": "MBean operations, configuration values, binaries, the maintenance history's message text",
+   "cost": "JMX plus configuration PID identity, the store's named configuration values and one repository descriptor",
+   "neverReads": "MBean operations, other configuration values, binaries, the maintenance history's message text; a history date's text that isn't an ISO 8601 date and a state that isn't Sling's are kept only as a word (#1036)",
    "areas": [
     "blob-store",
     "maintenance"
@@ -965,6 +1037,98 @@
    ]
   },
   {
+   "id": "users-and-groups@1",
+   "name": "Users & groups",
+   "question": "How many accounts can act as an administrator on this instance, through which groups, and how many of them can sign in with a local password?",
+   "layer": "oak",
+   "card": "users",
+   "sealed": "submission",
+   "callerSession": "Users and groups under `/home/users` and `/home/groups`",
+   "stages": [],
+   "diff": null,
+   "findings": "principal-stinks@2",
+   "guard": [
+    "UsersAndGroupsTest#sourceReadsTheAllowlistOnlyAndNeverAPasswordATokenKeyALoginOrAHealthCheck"
+   ],
+   "readsFrom": [
+    "Users and groups under `/home/users` and `/home/groups`, walked by node type (`rep:AuthorizableFolder`, `rep:User`, `rep:SystemUser`, `rep:Group`): of each user and group its ID, principal name, `jcr:uuid`, `rep:members` (with `rep:membersList`), `rep:impersonators` and `jcr:created`, whether it has `rep:disabled` and `rep:externalId` (presence only), and how many `rep:externalPrincipalNames` it has",
+    "Whether each user has a local password (`rep:password`, presence only, never the value), on a run by hand by a caller with the helper's administrator marker only",
+    "Of each user's login tokens (`.tokens`), how many there are and the newest `rep:token.exp`, never `rep:token.key`",
+    "Allowlisted keys of seven configuration PIDs: `AuthorizationConfigurationImpl` (`administrativePrincipals`), `UserConfigurationImpl` (the admin ID, password hashing, expiry and history, `impersonatorPrincipals`, `importBehavior`), `TokenConfigurationImpl` (expiry and clean-up), `SlingAuthenticator` (`auth.annonymous`, `auth.http`), `SlingWebConsoleSecurityProvider` (`users`, `groups`), `SamlAuthenticationHandler` (`path`, `createUser`, `addGroupMemberships`, `defaultGroups`) and `DefaultSyncHandler` (auto-membership and dynamic membership)",
+    "Sling's authentication meters (`org.apache.sling.auth.core`, `type=Metrics`): the `Count` of `sling.auth.core.authenticate.failed` and of `sling.auth.core.authenticate.success`"
+   ],
+   "cost": "Walks `/home/users` and `/home/groups` (300,000 nodes, 20 s): each user and group, its overflow member lists and its login tokens; seven configuration PIDs and two JMX counts",
+   "neverReads": "A password or password hash, a token key, the text of `rep:disabled` or `rep:externalId`, profiles and preferences, any other property or node below a user or group; no query, login, impersonation or health check; on a scheduled run, whether a user has a password",
+   "areas": [
+    "principals",
+    "configadmin"
+   ]
+  },
+  {
+   "id": "version-storage@1",
+   "name": "Version storage",
+   "question": "How much of version storage belongs to nodes that no longer exist, and does it still grow?",
+   "layer": "oak",
+   "card": "versions",
+   "sealed": "submission",
+   "callerSession": "A fixed sample of 16,384 buckets of `/jcr:system/jcr:versionStorage`",
+   "stages": [],
+   "diff": null,
+   "findings": "version-stinks@1",
+   "guard": [
+    "VersionStorageTest#sourceReadsTheAllowlistOnlyAndCallsTheCounterOperationOnce"
+   ],
+   "readsFrom": [
+    "A fixed sample of 16,384 third-level buckets of `/jcr:system/jcr:versionStorage` (1/1,024 of it, the same buckets on every run): whether each exists, and its child names (at most 16)",
+    "Of each version history found (at most 8,192): `jcr:versionableUuid` and the workspace's path property, in memory only; its child names, each version's `jcr:created`, and how many labels `jcr:versionLabels` holds (never their names or values)",
+    "Whether each history's node still exists, for a caller with the helper's administrator marker only: one identifier lookup (`Session.getNodeByIdentifier`, whose internal Oak query reads one row of the `uuid` index) and one existence check of the stored path; for a history whose node is gone or replaced, whether its newest version's `jcr:frozenNode`, or that node's `jcr:content`, has `cq:parentPath`",
+    "With `weigh` (opt-in per run): each sampled history's nodes, counted by name only, no property read",
+    "Oak's node counter (`org.apache.jackrabbit.oak:name=nodeCounter,type=NodeCounter`): two calls of its `getEstimatedNodeCount` operation, for `/jcr:system/jcr:versionStorage` and `/`"
+   ],
+   "cost": "16,384 bucket checks and the histories in them (100,000 nodes, 25 s); with `weigh`, up to 300,000 more nodes in the same deadline",
+   "neverReads": "A query of its own, a frozen node's other properties, a binary, a label's name or value, the version manager API, any other MBean operation; never keeps a path, UUID, node name or label",
+   "areas": [
+    "version-storage"
+   ]
+  },
+  {
+   "id": "runtime-vitals@1",
+   "name": "Runtime vitals",
+   "question": "Is the JVM, the host process, HTTP and the disk under the repository healthy right now?",
+   "layer": "sling",
+   "card": "runtime",
+   "sealed": "job",
+   "callerSession": null,
+   "stages": [
+    "capture:memory",
+    "capture:collectors",
+    "capture:threads",
+    "capture:buffers",
+    "capture:process",
+    "capture:runtime",
+    "capture:http",
+    "capture:disk"
+   ],
+   "diff": null,
+   "findings": "grades",
+   "guard": [
+    "RuntimeVitalsTest#theSourceReadsAttributesAndFileStoresOnlyAndNeverInvokesListsOrReadsAFile"
+   ],
+   "readsFrom": [
+    "Allowlisted java.lang and java.nio MBean attributes: memory (`Memory`) and its pools (`MemoryPool`), garbage collectors (`GarbageCollector`), threads (`Threading`), class loading (`ClassLoading`), compilation (`Compilation`), buffer pools (`BufferPool`), the operating system (`OperatingSystem`) and the runtime's identity (`Runtime`)",
+    "Jetty's thread pool (`queuedthreadpool`) and request statistics (`statisticshandler`), and Sling's request engine statistics (`engine`)",
+    "The paths `sling.home` and `repository.home` from the framework properties (`BundleContext.getProperty`, which falls back to the JVM's system properties), the `repository.home` key of `SegmentNodeStoreService`, and the `path` key of each DataStore PID (`FileDataStore`, `S3DataStore`, `SharedS3DataStore`, `AzureDataStore`), in memory: it keeps only their labels, and the data store's label only when exactly one configuration exists",
+    "Usable and total bytes of the volumes that hold sling.home, the repository home and the data store's path (file-system metadata only)",
+    "The runtime bean's (`Runtime`) `InputArguments` attribute, reduced in memory: it keeps each option's name (each `-D` property's name included); a value only for allowlisted heap, thread stack size (`-Xss`, `ThreadStackSize`), metaspace, code cache, direct memory (`MaxDirectMemorySize`) and collector options, the two out-of-memory flags (`HeapDumpOnOutOfMemoryError`, `ExitOnOutOfMemoryError`) and four `-D` properties (`oak.compaction.legacy`, `oak.segment.cleanup.skipDanglingFutureReclaim`, `oak.active.deletion.disabled`, `oak.query.slowScanLimit`); and an agent's jar file name or library base name"
+   ],
+   "cost": "JMX attributes and one file-store lookup per path, 10 s deadline",
+   "neverReads": "MBean operations, a JVM argument value outside an allowlist, an agent's directory or options, the `SystemProperties` attribute, a system property's value outside the `-D` allowlist, any other system property or thread name (apart from the run context that every run seals), thread stacks, a connector's host or port, device names, file listings or file contents; it reads the three paths in memory and keeps only their labels",
+   "areas": [
+    "http",
+    "jvm"
+   ]
+  },
+  {
    "id": "scheduler-threads@1",
    "name": "Scheduler & threads",
    "question": "Is each async lane's scheduled task still registered, and is its thread pool starved or stuck?",
@@ -984,9 +1148,11 @@
     "SchedulerThreadsTest#neverInvokesAnMBeanOperationOrReadsAThreadStackOrSchedulerPayload"
    ],
    "readsFrom": [
-    "Scheduler service properties",
-    "Thread-pool MBeans",
-    "Thread names and states"
+    "Whiteboard scheduler service properties (`scheduler.*` and `component.name`; the watched tasks include Sling Event's `JobManagerImpl`)",
+    "The Sling scheduler's `poolName` and `allowedPoolNames` (the `QuartzScheduler` configuration)",
+    "Sling thread-pool MBeans (`org.apache.sling:type=threads`)",
+    "Async lane names from Oak's `IndexStats` MBean names",
+    "Thread names, states and CPU time (stack depth 0)"
    ],
    "cost": "Service properties, pool MBeans, thread names and states",
    "neverReads": "Scheduler or MBean operations, thread stacks, payloads",
@@ -1001,23 +1167,27 @@
    "layer": "sling",
    "card": "replication",
    "sealed": "job",
-   "callerSession": null,
+   "callerSession": "Replication agent settings under `/etc/replication`",
    "stages": [
     "capture:agents",
     "capture:queues",
-    "capture:distribution"
+    "capture:distribution",
+    "capture:agent-settings"
    ],
    "diff": null,
    "findings": "grades",
    "guard": [
-    "ApiSecurityTest#replicationSourceNeverTouchesQueueContentsConfigurationOrOperations"
+    "ApiSecurityTest#replicationSourceNeverTouchesQueueContentsConfigurationOrOperations",
+    "ReplicationSettingsTest#noUserPasswordHostNameOrUnlistedPropertyReachesTheRun"
    ],
    "readsFrom": [
-    "Allowlisted replication and distribution agent MBean attributes",
-    "In-memory Sling queue statistics"
+    "Allowlisted replication agent MBean attributes (`com.adobe.granite.replication:type=agent`) and distribution agent MBean attributes (`org.apache.sling.distribution:type=agent`)",
+    "Distribution agent configurations (`ForwardDistributionAgentFactory`, `ReverseDistributionAgentFactory`, `SyncDistributionAgentFactory`, `QueueDistributionAgentFactory`, `SimpleDistributionAgentFactory`): `name` and `enabled` only",
+    "In-memory Sling queue and topic statistics",
+    "Replication agent settings under `/etc/replication` (#961), at submission: the agent folders directly under it (their names, to tell by Sling's run modes which ones this instance loads), the agent pages directly in each loaded folder (their names), and of each agent page's `jcr:content` only `serializationType`, `logLevel`, `retryDelay`, `triggerReceive`, `triggerModified`, `triggerOnOffTime`, `triggerDistribute`, `noVersioning`, `noStatusUpdate`, `queueBatchMode`, `reverseReplication`, `triggerSpecific` and `transportUri`, the URI reduced in memory to an allowlisted scheme and, for http and https, its port and whether its host is local"
    ],
-   "cost": "JMX plus in-memory queue statistics",
-   "neverReads": "`QueueNumEntries` (an unbounded query), queue entries and payloads, agent endpoints and credentials",
+   "cost": "JMX plus in-memory queue statistics, and at most 512 nodes under `/etc/replication` at submission",
+   "neverReads": "`QueueNumEntries` (an unbounded query), queue entries and payloads, an agent's user, password, HTTP headers, title or any other agent setting (the transport URI's host, user information and path are read in memory and never kept), the distribution agents' endpoints and credentials, and a distribution queue's name that Sling Distribution didn't give it, kept only as an ordinal (#1011)",
    "areas": [
     "replication",
     "job-queues",
@@ -1041,13 +1211,17 @@
    "readsFrom": [
     "Persisted Sling jobs under `/var/eventing/jobs`, by name",
     "Scheduled Sling jobs under `/var/eventing/scheduled-jobs`, by topic (`event.job.topic` only)",
-    "The `slingeventJob` index definition",
-    "Topology and consumer topics"
+    "The `slingeventJob` index definition (`/oak:index/slingeventJob`: `type` and `async` only), and each async lane's state (`IndexStats`)",
+    "Topology and consumer topics (the `job.topics` of `JobConsumer` and `JobExecutor` service references)",
+    "Sling job queue configurations (`QueueConfiguration`, and the main queue's `DefaultJobManager`), in memory: `queue.keepJobs`, `service.ranking`, whether it is named, its topics and five queue settings",
+    "Sling's in-memory job statistics, for the totals and each open queue: queued and active, the failed, cancelled, finished and processed counters, the average waiting and processing times, and when the counters started (`JobManager.getStatistics()`, as the pulse reads them)",
+    "The JVM's time zone, to date the job buckets"
    ],
    "cost": "Walks `/var/eventing/jobs` by name, then `/var/eventing/scheduled-jobs` (300,000 nodes, 20 s)",
    "neverReads": "Job properties and payloads (a scheduled job's topic is the one read), `findJobs` or any query, queue actions",
    "areas": [
-    "eventing-jobs"
+    "eventing-jobs",
+    "job-queues"
    ]
   },
   {
@@ -1070,7 +1244,7 @@
     "Whether each model exists, and the name and type of each of its steps",
     "Each model's version history: its current version, and the frozen steps and `jcr:created` of each version its long runs run (at most 50 per census)",
     "How many children `/etc/workflow/models` and `/etc/workflow/launcher/config` hold (counts only)",
-    "Workflow purge configurations",
+    "Workflow purge configurations (`com.adobe.granite.workflow.purge.Scheduler`), and the version of the bundle `com.adobe.granite.workflow.core` (bundle metadata only), for the defaults its purge component declares (#819)",
     "The workflow job topics of the newest `sling-jobs@1` run of this instance, persisted and scheduled (a helper record)"
    ],
    "cost": "Walks the instance trees, 4 properties each, each model's step types and the versions its long runs run (300,000 nodes, 20 s)",
@@ -1089,7 +1263,7 @@
    "callerSession": "`/etc/packages`, and at level 3 the roots its packages name",
    "stages": [],
    "diff": "cq-mev.package-stinks-diff.v1",
-   "findings": "package-stinks@4",
+   "findings": "package-stinks@5",
    "guard": [
     "PackagesTest#theCaptureReadsOnlyItsAllowlistAndNeverAFileVaultApiABinaryAQueryOrAWrite"
    ],
@@ -1099,7 +1273,7 @@
     "Level 3: whether each package's roots exist"
    ],
    "cost": "You choose: level 1 reads definitions, level 2 adds sizes, level 3 adds up to 10,000 root lookups outside `/etc/packages`; an optional group reads one group and the groups under it",
-   "neverReads": "Package binaries, the FileVault API, Package Manager's list, any write",
+   "neverReads": "Package binaries, the FileVault API, Package Manager's list, any write; an `acHandling` outside FileVault's five handlings is kept as `other` (#1015)",
    "areas": [
     "etc-packages"
    ]
@@ -1114,19 +1288,20 @@
    "callerSession": "`/conf` and one `/content` root",
    "stages": [],
    "diff": "cq-mev.content-stinks-diff.v1",
-   "findings": "content-stinks@7",
+   "findings": "content-stinks@8",
    "guard": [
     "ContentArchitectureSecurityTest#neverWritesQueriesOrUsesTheHelpersOwnServiceSession",
     "ContentArchitectureSecurityTest#readsOnlyThePinnedPropertiesAndChildren"
    ],
    "readsFrom": [
-    "`/conf` buckets and template metadata",
+    "`/conf` buckets and template metadata, the applications under `/apps` and their static templates, and each listed template's page policy (looked up under `/conf`, `/apps` and `/libs`): only its three client library category lists (`clientlibs`, `clientlibsJsHead`, `appResourcesClientlib`)",
     "One `/content` root: its pages, with seven named `jcr:content` properties and its mixins each, and each live copy root's configuration",
     "Each folder's `jcr:language`, and `cq:conf` and `jcr:language` on the root and its ancestors up to `/content`",
-    "The resolution, also outside the root: whether each used template, page component (with its `sling:resourceSuperType` chain), blueprint and `/apps/<app>` exists, and each blueprint's live copy marks"
+    "The resolution, also outside the root: whether each used template, page component (with its `sling:resourceSuperType` chain), blueprint and `/apps/<app>` exists, each blueprint's live copy marks, and Adobe's deprecation mark on each `/libs` component of a page component's chain",
+    "For each used `/conf` template: the status and type of one that Stage 1 didn't list, its policy mappings and fragment slots (at most 512 and 256 nodes), and whether each policy and fragment exists"
    ],
    "cost": "One `/content` root (300,000 nodes, 20 s)",
-   "neverReads": "Titles, body text, tag values, user identities, queries",
+   "neverReads": "Titles, body text, tag values, user identities, queries; a `jcr:language` that isn't a locale and a `cq:lastModified` that isn't a date are kept only as a word (#1036)",
    "areas": [
     "conf",
     "content-root"
@@ -1135,19 +1310,38 @@
  ],
  "sessions": {
   "job": "Captured inside the Sling job with OSGi/JMX APIs; reads no JCR content.",
-  "caller@submit": "Read with the submitting operator's own session at submission and sealed in the request. What the operator can't read looks absent.",
-  "split": "One part read with the operator's session at submission and carried into the job; the rest captured in the job.",
-  "sealed at consent": "Works only from a sealed snapshot; sealed when the operator consents to the exact payload."
+  "caller@submit": "Read with the submitting operator's own session at submission and sealed in the request. What the operator can't read looks absent. A scheduled run reads with the capture layer's service user, within its grants.",
+  "split": "One part read with the operator's session at submission and carried into the job; the rest captured in the job."
  },
  "writes": [
   {
    "id": "w-jobs",
    "from": "store",
-   "to": "/var/cq-mev-helper/jobs",
+   "to": "/var/cq-mev-capture/jobs",
    "kind": "repository",
-   "who": "service user cq-mev-helper-service (subservice mev-helper-jobs)",
-   "what": "Each run's metadata, sealed snapshot and result; purge deletes here too",
+   "who": "service user cq-mev-capture-service (subservice mev-capture-jobs)",
+   "what": "Each run's metadata, sealed snapshot, result and assessment layers, and the scheduler's records under /var/cq-mev-capture/scheduled; purge deletes here too",
    "enforcedBy": "HouseRulesSourceGuardTest.onlyTheJobStoreWritesTheRepository",
+   "proof": "test"
+  },
+  {
+   "id": "w-outbox",
+   "from": "outbox",
+   "to": "/var/cq-mev-fleet/outbox",
+   "kind": "repository",
+   "who": "service user cq-mev-fleet-service",
+   "what": "The outbox's day records and the consent; it adds and updates them and never removes one",
+   "enforcedBy": "FleetRulesSourceGuardTest.onlyTheOutboxsStoreWritesTheRepositoryAndOnlyItsOwnRecords",
+   "proof": "test"
+  },
+  {
+   "id": "w-outbox-file",
+   "from": "outbox",
+   "to": "The outbox folder on the instance's disk",
+   "kind": "file",
+   "who": "the cq-mev-fleet bundle, after consent",
+   "what": "One new signed and sealed file a UTC day, mode 0600, never replaced; a collector outside AEM takes it",
+   "enforcedBy": "FleetRulesSourceGuardTest.theOutboxWritesOneFileFromOnePlaceAfterItsClaimAndNeverReplacesOne",
    "proof": "test"
   },
   {
@@ -1160,60 +1354,67 @@
    "proof": "docs"
   },
   {
-   "id": "w-credentials",
+   "id": "w-role",
    "from": "settings",
-   "to": "ConfigAdmin PID com.adobe.aem.mev.connector.<provider>.Credentials",
+   "to": "ConfigAdmin PID com.adobe.aem.mevcapture.InstanceRole",
    "kind": "configuration",
-   "who": "administrators only",
-   "what": "An encrypted connector key. Must not happen until corporate guidance permits it",
-   "evidence": "connectors/api ProtectedSettings.java:77",
-   "proof": "docs"
+   "who": "administrators only (the maintenance-admin marker)",
+   "what": "The Instance role, saved on the settings page: cq-mev's own configuration, never the instance's",
+   "enforcedBy": "HouseRulesSourceGuardTest.onlyTheInstanceRoleSaveWritesConfigurationAndOnlyItsOwnPid",
+   "proof": "test"
   },
   {
    "id": "w-install",
-   "from": "pkg-helper",
-   "to": "RepoInit: users, groups, /var/cq-mev-helper, ACLs",
+   "from": "pkg-capture",
+   "to": "RepoInit: users, groups, /var/cq-mev-capture, /var/cq-mev-fleet, ACLs",
    "kind": "install",
    "who": "package install",
-   "what": "Service user, two groups, the /var/cq-mev-helper folders and their ACLs",
+   "what": "Two service users, the operators group, the /var folders and their ACLs",
    "proof": "docs"
   }
  ],
  "outbound": {
-  "from": "connectors",
-  "to": "Model provider endpoint",
-  "state": "off",
+  "from": "outbox",
+  "to": "csme-workspace, outside AEM",
+  "state": "off until consent",
   "why": [
-   "The connectors package is optional and installs disabled",
-   "No key may be configured on any instance until corporate guidance permits it",
-   "Every hosted question needs exact-payload review and consent",
-   "Only bundle-publisher-inference@2 exists: five manifest fields of one bundle"
+   "The outbox is the only path out (ADR 0001): one signed file a UTC day, sealed to csme-workspace's ML-KEM-1024 key (outbox v4, ADR 0002)",
+   "The fleet package is optional and installs disabled",
+   "Nothing is written before a listed admin consents to the file's terms, its folder and both keys",
+   "AEM opens no connection: the file goes into a local folder, and a collector outside AEM takes it",
+   "No model code or model credential runs in AEM (decision of 2026-10-22)"
   ]
  },
  "edges": [
   {
-   "from": "pkg-helper",
-   "to": "b-helper",
+   "from": "pkg-capture",
+   "to": "b-capture",
    "kind": "hosts",
-   "evidence": "cq-mev-helper/tools/package.py:58"
+   "evidence": "cq-mev-capture/tools/package.py:90"
   },
   {
-   "from": "pkg-helper",
-   "to": "b-connector-api",
+   "from": "pkg-ui",
+   "to": "b-ui",
    "kind": "hosts",
-   "evidence": "cq-mev-helper/tools/package.py:59"
+   "evidence": "cq-mev-ui/tools/package.py:107"
   },
   {
-   "from": "b-helper",
-   "to": "b-connector-api",
+   "from": "pkg-fleet",
+   "to": "b-fleet",
+   "kind": "hosts",
+   "evidence": "cq-mev-fleet/tools/package.py:75"
+  },
+  {
+   "from": "b-ui",
+   "to": "b-capture",
    "kind": "depends-on",
-   "evidence": "cq-mev-helper/pom.xml:20"
+   "evidence": "cq-mev-ui/bnd.bnd:8 (com.adobe.aem.mevcapture.api [1.4,2))"
   },
   {
-   "from": "connectors",
-   "to": "connector-api",
-   "kind": "implements",
-   "evidence": "ModelConnector / BoundedConnector"
+   "from": "b-fleet",
+   "to": "b-capture",
+   "kind": "depends-on",
+   "evidence": "cq-mev-fleet/tools/package.py IMPORTS (com.adobe.aem.mevcapture.api [1.3,2))"
   },
   {
    "from": "console-ui",
@@ -1225,13 +1426,19 @@
    "from": "routes",
    "to": "access-gate",
    "kind": "gates",
-   "evidence": "Every helper servlet calls Web.authorize"
+   "evidence": "Every capture servlet calls Web.authorize"
   },
   {
    "from": "routes",
    "to": "api",
    "kind": "calls",
-   "evidence": "NativeRoutes.bindServlet by resource type"
+   "evidence": "NativeRoutes, by resource type"
+  },
+  {
+   "from": "api",
+   "to": "recipe-availability",
+   "kind": "gates",
+   "evidence": "RecipeAvailabilityTest"
   },
   {
    "from": "api",
@@ -1255,19 +1462,19 @@
    "from": "job-service",
    "to": "recipes-osgi",
    "kind": "calls",
-   "evidence": "JobService dispatch if-chain"
+   "evidence": "JobService dispatch"
   },
   {
    "from": "job-service",
    "to": "recipes-oak",
    "kind": "calls",
-   "evidence": "JobService dispatch if-chain"
+   "evidence": "JobService dispatch"
   },
   {
    "from": "job-service",
    "to": "recipes-sling",
    "kind": "calls",
-   "evidence": "JobService dispatch if-chain"
+   "evidence": "JobService dispatch"
   },
   {
    "from": "job-service",
@@ -1280,6 +1487,12 @@
    "to": "recipes-content",
    "kind": "calls",
    "evidence": "JobService.submitContentArchitecture (caller session)"
+  },
+  {
+   "from": "scheduled-captures",
+   "to": "job-service",
+   "kind": "calls",
+   "evidence": "ScheduledCapturesTest"
   },
   {
    "from": "job-service",
@@ -1318,47 +1531,23 @@
    "evidence": "RunConditions uses the pulse readings"
   },
   {
-   "from": "inference",
+   "from": "outbox",
    "to": "store",
    "kind": "reads",
-   "evidence": "PublisherInference reads a sealed bundle-provenance@1 snapshot"
+   "evidence": "FleetRuns, OutboxRuns read /var/cq-mev-capture/jobs and check each seal with Seals"
   },
   {
-   "from": "inference",
-   "to": "connector-api",
-   "kind": "calls",
-   "evidence": "Connectors -> ModelConnector.prepare and send"
-  },
-  {
-   "from": "connectors",
+   "from": "outbox",
    "to": "outbound",
    "kind": "sends",
-   "evidence": "Off: no keys; exact-payload consent",
-   "state": "off"
+   "evidence": "One file a UTC day into a local folder; no transport in AEM (FleetRulesSourceGuardTest)",
+   "state": "off until consent"
   },
   {
    "from": "settings",
-   "to": "connector-api",
+   "to": "api",
    "kind": "calls",
-   "evidence": "SettingsServlet -> ProtectedSettings"
-  },
-  {
-   "from": "pkg-connectors",
-   "to": "b-jev",
-   "kind": "hosts",
-   "evidence": "connectors/tools/package.py:69"
-  },
-  {
-   "from": "pkg-connectors",
-   "to": "b-anthropic",
-   "kind": "hosts",
-   "evidence": "connectors/tools/package.py:69"
-  },
-  {
-   "from": "pkg-connectors",
-   "to": "b-openai",
-   "kind": "hosts",
-   "evidence": "connectors/tools/package.py:69"
+   "evidence": "SettingsServlet answers settings.json; RoleServlet saves the Instance role"
   }
  ],
  "features": [
@@ -1373,10 +1562,11 @@
   },
   {
    "id": "f-capture",
-   "label": "Capture cards (15 in 5 groups)",
+   "label": "Capture cards (19 in 5 groups)",
    "blocks": [
     "console-ui",
     "api",
+    "recipe-availability",
     "run-conditions",
     "job-service",
     "recipes-osgi",
@@ -1388,11 +1578,12 @@
   },
   {
    "id": "f-findings",
-   "label": "Run view and findings",
+   "label": "Run view, findings and Wins",
    "blocks": [
     "api",
     "store",
-    "catalogs"
+    "catalogs",
+    "diffs"
    ]
   },
   {
@@ -1405,10 +1596,11 @@
   },
   {
    "id": "f-purge",
-   "label": "Purge old runs (administrators)",
+   "label": "Purge old runs and pin runs (administrators)",
    "blocks": [
     "api",
-    "store"
+    "store",
+    "pinned-baselines"
    ]
   },
   {
@@ -1443,17 +1635,25 @@
    ]
   },
   {
-   "id": "f-hosted",
-   "label": "Hosted question (off)",
+   "id": "f-schedule",
+   "label": "Scheduled captures (off by default)",
    "blocks": [
-    "inference",
-    "connector-api",
-    "connectors"
+    "scheduled-captures",
+    "job-service",
+    "store"
+   ]
+  },
+  {
+   "id": "f-outbox",
+   "label": "Outbox (off until consent)",
+   "blocks": [
+    "outbox",
+    "store"
    ]
   },
   {
    "id": "f-settings",
-   "label": "Settings page",
+   "label": "Settings view",
    "blocks": [
     "settings"
    ]
@@ -1482,9 +1682,10 @@
    "A stink is not a defect verdict, a cause or a remediation",
    "Finding none is not a clean bill of health",
    "Unknown is an answer: not-registered is never zero, not-readable is never empty",
-   "A walk that hits its budget says 'at least N'"
+   "A walk that hits its budget says 'at least N'",
+   "Gone and de-escalated are Wins, never fixed or resolved"
   ],
-  "pending": "Recipe grades have a second shape (code, message, severity) until #313"
+  "catalog": "docs/finding-catalog.json: 300 checks; ids are never renamed, only retired"
  },
  "flows": [
   {
@@ -1503,7 +1704,7 @@
       "routes",
       "access-gate"
      ],
-     "text": "NativeRoutes hands the POST to Sling and ApiServlet. Web.authorize checks the helper's markers with the caller's own session and the Web Console rule. A plain no is 403 access_denied.",
+     "text": "NativeRoutes registers the run by hand, POST jobs.json, itself and hands it to Sling and ApiServlet. Web.authorize checks the capture layer's markers with the caller's own session and the Web Console rule. A plain no is 403 access_denied.",
      "evidence": "WebConsoleAccessSourceGuardTest"
     },
     {
@@ -1511,14 +1712,14 @@
       "run-conditions",
       "pulse"
      ],
-     "text": "Run conditions read heap, GC time and queues. Hot asks once; backed-up and thrashing refuse with no override.",
+     "text": "Recipe availability, then run conditions: heap, GC time, the queues and the captures already running. Hot asks once; backed-up and thrashing refuse with no override.",
      "evidence": "RunConditionsTest"
     },
     {
      "blocks": [
       "job-service"
      ],
-     "text": "A recipe sealed at submission reads now, with the operator's own session, and seals its snapshot in the request. Every other recipe is queued as a Sling job on topic com/adobe/mev/helper/assess; three of them (index complexity, blob store, settings) also read one part with the operator's session at submission and carry it into the job.",
+     "text": "A recipe sealed at submission reads now, with the operator's own session, and seals its snapshot in the request. Every other recipe is queued as a Sling job on topic com/adobe/mev/capture/assess; four of them (index complexity, blob store, settings, replication agents) also read one part with the operator's session at submission and carry it into the job.",
      "evidence": "JobService.submit*"
     },
     {
@@ -1533,7 +1734,7 @@
      "blocks": [
       "store"
      ],
-     "text": "JobStore seals the snapshot and its SHA-256 in one save under /var/cq-mev-helper/jobs, with the service user. It never changes it.",
+     "text": "JobStore seals the snapshot and its SHA-256 in one save under /var/cq-mev-capture/jobs, with the service user. It never changes it, and checks the seal on every read.",
      "evidence": "HouseRulesSourceGuardTest.onlyTheJobStoreWritesTheRepository"
     },
     {
@@ -1541,7 +1742,7 @@
       "store",
       "catalogs"
      ],
-     "text": "The catalog assesses the sealed document only. A retry never captures again.",
+     "text": "The catalog assesses the sealed document only. A retry never captures again. A later catalog adds an assessment layer; the snapshot stays sealed.",
      "evidence": "docs/GUIDE.md glossary: Seal"
     },
     {
@@ -1556,12 +1757,12 @@
      "blocks": [
       "diffs"
      ],
-     "text": "Compare shows what is new since an earlier run, by subject key.",
+     "text": "Compare shows what is new or gone since an earlier run, by subject key; Wins shows what is gone or de-escalated.",
      "evidence": "?view=diff&baseline="
     },
     {
      "blocks": [],
-     "text": "A person decides what to do, outside cq-mev. Nothing in cq-mev offers to fix anything.",
+     "text": "A person decides what to do, outside cq-mev. cq-mev has no write actions and offers to fix nothing.",
      "evidence": "README House rules"
     }
    ]
@@ -1678,16 +1879,17 @@
   }
  ],
  "houseRules": [
-  "Read-only to the application: writes only the helper's own records",
+  "Read-only to the application: writes only cq-mev's own records, and has no write actions",
   "No added load on a hot instance; no capture onto a backed-up queue",
   "Unknown is an answer",
   "No hidden expensive reads: every recipe has a budget and a never-reads list",
   "Failure text isn't stored",
-  "Real data stays out of Git",
-  "Nothing is sent to a model implicitly"
+  "Nothing leaves implicitly: no model code runs in AEM, and the outbox writes only after a listed admin consents",
+  "Real data stays out of Git"
  ],
  "recipePlacesToday": {
   "issue": 315,
+  "releasedIn": "v0.5.17",
   "places": [
    "the class's RECIPE constant",
    "JobStore.PLANS (capture stages)",
@@ -1700,14 +1902,14 @@
    "app.js: 15 recipe constants, STAGES table, 15 display* functions",
    "JobStore gzip and size limits"
   ],
-  "after": "One descriptor data file in the bundle; Java, recipes.json, the UI test, check_repository.py and the anatomy map all read it."
+  "after": "One descriptor data file in the capture bundle, released in v0.5.17. The capture plans, the sealed-at-submission check, the purge scope labels and recipes.json derive from it; tests hold the console cards, the guide's capture table and the docs to it, and each outbox file carries it as its contract."
  },
  "lessons": [
   {
    "id": "queued",
    "title": "Queued isn't the backlog",
    "area": "eventing-jobs",
-   "text": "Sling counts at most 10 jobs per topic in memory, so a backlog persisted in the repository doesn't show.",
+   "text": "Sling's in-memory queued statistic isn't a job count: it can sit at 10 per topic over a larger backlog in the repository.",
    "source": "docs/GUIDE.md section 1"
   },
   {
@@ -1931,28 +2133,153 @@
     "client-libraries@1",
     "blob-integrity@1"
    ]
+  },
+  {
+   "version": "v0.5.31",
+   "date": "2026-10-20",
+   "added": [],
+   "summary": "Three checks for the residue of features that AEM 6.5 LTS removed: bundles, configurations and package groups."
+  },
+  {
+   "version": "v0.5.32",
+   "date": "2026-10-21",
+   "added": [],
+   "summary": "Wins: the stinks gone or de-escalated since an earlier run, and a diff for index-complexity@1."
+  },
+  {
+   "version": "v0.5.33",
+   "date": "2026-10-22",
+   "added": [],
+   "summary": "Template references and nested /conf templates, deprecated /libs components, and the served findings view."
+  },
+  {
+   "version": "v0.5.34",
+   "date": "2026-10-27",
+   "added": [],
+   "removed": [
+    "bundle-publisher-inference@2"
+   ],
+   "summary": "All model code leaves AEM: the connectors and the hosted question are deleted, and bundle-publisher-inference@2 is retired. The finding catalog, and the console's first visit and Overview."
+  },
+  {
+   "version": "v0.5.35",
+   "date": "2026-11-02",
+   "added": [],
+   "summary": "Component activation fixes, a measured heap estimate for blob-integrity@1, and dead code removed after an audit."
+  },
+  {
+   "version": "v0.5.36",
+   "date": "2026-11-02",
+   "added": [],
+   "summary": "Each run states its coverage, a finding can carry evidenceSince, and blob-store@1 keeps only a fingerprint of the store's names."
+  },
+  {
+   "version": "v0.5.37",
+   "date": "2026-11-03",
+   "added": [
+    "runtime-vitals@1"
+   ],
+   "summary": "New recipe runtime-vitals@1 (JVM, process, disk and HTTP readings); the run modes decide an instance role that nobody set."
+  },
+  {
+   "version": "v0.5.38",
+   "date": "2026-11-03",
+   "added": [],
+   "summary": "Two fixes that the first captures of v0.5.37 found."
+  },
+  {
+   "version": "v0.6.0",
+   "date": "2026-11-04",
+   "added": [],
+   "summary": "The module split (#872): cq-mev-helper becomes cq-mev-capture with new runtime names, and the console becomes the optional cq-mev-ui package."
+  },
+  {
+   "version": "v0.6.1",
+   "date": "2026-11-06",
+   "added": [],
+   "summary": "The fleet's outbox: a signed, sealed file of the succeeded runs in a local folder, after consent. A cron cadence beside the weekly schedule. No write actions."
+  },
+  {
+   "version": "v0.6.2",
+   "date": "2026-11-10",
+   "added": [
+    "trust-store@1"
+   ],
+   "summary": "New recipe trust-store@1. An administrator saves the Instance role, the outbox writes one file a UTC day, and the descriptor names what each recipe reads."
+  },
+  {
+   "version": "v0.6.3",
+   "date": "2026-11-10",
+   "added": [],
+   "summary": "Packaging and release integrity, the outbox's field classification, and workflow-instances@1 as a scheduled recipe."
+  },
+  {
+   "version": "v0.6.4",
+   "date": "2026-11-10",
+   "added": [],
+   "summary": "A bug-hunt loop until a round found no high or medium bug; every purge keeps the runs that the outbox may still write."
+  },
+  {
+   "version": "v0.6.5",
+   "date": "2026-11-20",
+   "added": [],
+   "summary": "The graph's job stores its stink pass with the result, for the readers past the instance."
+  },
+  {
+   "version": "v0.6.6",
+   "date": "2026-12-01",
+   "added": [
+    "users-and-groups@1"
+   ],
+   "summary": "New recipe users-and-groups@1 with principal-stinks@1: how many accounts can act as an administrator, and through which groups."
+  },
+  {
+   "version": "v0.6.7",
+   "date": "2026-12-02",
+   "added": [],
+   "summary": "Receipts (ADR 0001): the outbox is the only upstream egress, seals are checked on read, shapes have visible versions, and a stored run gains assessment layers."
+  },
+  {
+   "version": "v0.6.8",
+   "date": "2026-12-02",
+   "added": [
+    "version-storage@1"
+   ],
+   "summary": "New recipe version-storage@1: how much of version storage belongs to nodes that no longer exist."
+  },
+  {
+   "version": "v0.7.0",
+   "date": "2026-12-10",
+   "added": [],
+   "summary": "The post-quantum outbox (ADR 0002): v4 files sealed with ML-KEM-1024 and signed with RSA-3072. A stored run names no user ID."
+  },
+  {
+   "version": "v0.7.1",
+   "date": "2026-12-11",
+   "added": [],
+   "summary": "The run by hand, POST jobs.json, is the capture layer's own route (API 1.4). A feature archive for AEM as a Cloud Service is built, not published."
   }
  ],
  "direction": {
-  "title": "Captures for trusted, authorized AI agents",
+  "title": "Models live with the fleet, outside AEM",
   "statements": [
-   "Models reason only over the evidence and findings cq-mev has already captured and sealed, and nothing else (#325, design).",
-   "No model API key is configured on any instance until corporate guidance permits it.",
-   "Nothing is sent implicitly. Every hosted question needs review of the exact payload and consent to it.",
-   "Model answers are advice. They are stored apart from the evidence and never replace it.",
-   "Health checks for upstream alerting (cq-mev-live, cq-mev-evidence) are designed, not built (#190). OK will never mean healthy."
+   "No model code or model credential runs in AEM (decision of 2026-10-22). The model connectors and the hosted question were deleted, and bundle-publisher-inference@2 is retired.",
+   "The outbox is the only path out: one signed file a UTC day, sealed to csme-workspace's ML-KEM-1024 key (outbox v4). AEM opens no connection; a collector outside AEM takes the file from a local folder.",
+   "Nothing leaves before a listed admin reads the preview and consents to the file's terms, its folder and both keys. A change to any of them stops the file.",
+   "Models reason only over the runs that the outbox carries: csme-workspace reads them outside AEM, and FluffyJaws answers 'what is going on with this AEM?' over them. Model advice stays apart from the evidence. The reader is a draft, not live.",
+   "Health checks for upstream alerting (cq-mev-live, cq-mev-evidence) are deferred (#190). OK will never mean healthy."
   ],
-  "source": "docs/ARCHITECTURE.md decisions of 2026-09-24 and 2026-10-01; docs/GUIDE.md section 1; cq-mev-helper/docs/deep-health-plan.md"
+  "source": "docs/HANDOFF.md Direction and decisions; docs/ARCHITECTURE.md decisions of 2026-10-01, 2026-10-22, 2026-11-04, 2026-12-02 and 2026-12-07; docs/adr/0001-receipts.md; docs/adr/0002-post-quantum-outbox.md; cq-mev-capture/docs/deep-health-plan.md"
  },
  "palette": {
-  "source": "cq-mev-helper/src/main/resources/ui/app.css :root",
-  "paper": "#fafbf7",
-  "ink": "#222323",
-  "muted": "#666963",
-  "line": "#e0e2da",
-  "accent": "#bf3324",
-  "accentDark": "#97271b",
-  "green": "#346249",
+  "source": "cq-mev-ui/src/main/resources/ui/app.css :root",
+  "paper": "#f5f5f5",
+  "ink": "#2c2c2c",
+  "muted": "#6e6e6e",
+  "line": "#e1e1e1",
+  "accent": "#1473e6",
+  "accentDark": "#0d66d0",
+  "green": "#1f7a5c",
   "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   "mono": "ui-monospace, SFMono-Regular, Consolas, monospace"
  }

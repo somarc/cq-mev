@@ -9,7 +9,7 @@ import {
   h, s, clear, norm, createRegistry,
 } from './util.js';
 import { buildStoryPart1, BW } from './story-diagram.js';
-import { buildStoryPart2 } from './story-diagram-more.js';
+import { buildStoryPart2, SESSION_KIND } from './story-diagram-more.js';
 import { buildBoundary, mark } from './boundary-diagram.js';
 import { buildScenes } from './scenes.js';
 
@@ -417,16 +417,22 @@ export default async function decorate(block) {
     const rels = F.releases || [];
     const r = rels[state.release];
     if (!r) return;
-    const total = rels.slice(0, state.release + 1).reduce((n, x) => n + x.added.length, 0);
+    const removed = r.removed || [];
+    const total = rels.slice(0, state.release + 1)
+      .reduce((n, x) => n + x.added.length - (x.removed || []).length, 0);
+    const change = [r.added.length ? `added: ${r.added.join(', ')}` : '',
+      removed.length ? `retired: ${removed.join(', ')}` : ''].filter(Boolean).join('; ');
     const txt = `${r.version} · ${r.date} · ${total} of ${F.counts.recipes} recipes · `
-      + `${r.added.length ? `added: ${r.added.join(', ')}` : 'no recipe added'}`;
+      + `${change || 'no recipe added'}${r.summary ? ` · ${r.summary}` : ''}`;
     scrubOut.textContent = txt;
     scrubIn.setAttribute('aria-valuetext', txt);
     if (ctx.rel.v) {
       ctx.rel.v.textContent = r.version;
       ctx.rel.d.textContent = r.date;
       ctx.rel.n.textContent = `${total} of ${F.counts.recipes} recipes`;
-      ctx.rel.a.textContent = r.added.length ? `+${r.added.length} in this release` : 'no recipe added';
+      ctx.rel.a.textContent = [r.added.length ? `+${r.added.length}` : '', removed.length ? `−${removed.length}` : '']
+        .filter(Boolean).join(' ') || 'no recipe added';
+      if (r.added.length || removed.length) ctx.rel.a.textContent += ' in this release';
     }
   }
   const relBeat = beats.findIndex((b) => scenes[b.id] && scenes[b.id].scrubber);
@@ -440,7 +446,13 @@ export default async function decorate(block) {
       type: 'range', id: `${block.id || 'as'}-release`, min: '0', max: String(F.releases.length - 1), step: '1', value: String(state.release),
     }, box);
     const ticks = h('div', { class: 'ticks', 'aria-hidden': 'true' }, box);
-    F.releases.forEach((r) => h('span', { class: r.added.length ? 'tick has' : 'tick' }, ticks, r.version.replace('v0.5', '')));
+    // Label the releases that change the recipe set, and the first and last; the rest are dots.
+    F.releases.forEach((r, i) => {
+      const has = r.added.length || (r.removed || []).length;
+      const ends = i === 0 || i === F.releases.length - 1;
+      const label = has || ends ? r.version.replace(/^v0\./, '') : '·';
+      h('span', { class: has ? 'tick has' : 'tick' }, ticks, label);
+    });
     scrubOut = h('output', { for: scrubIn.id, class: 'scrub-out' }, box);
     scrubIn.addEventListener('input', () => {
       state.release = +scrubIn.value;
@@ -538,7 +550,9 @@ export default async function decorate(block) {
       items.forEach(([draw, text]) => {
         draw(v, lx);
         const t = s('text', { class: 'lg-t', x: lx + 26, y: 13 }, v, text);
-        lx += 26 + t.getComputedTextLength() + 14;
+        /* text measured before layout reads 0: estimate from the 11px label,
+           so the legend does not collapse */
+        lx += 26 + (t.getComputedTextLength() || text.length * 6.4) + 14;
       });
       v.setAttribute('viewBox', `0 0 ${Math.ceil(lx)} 18`);
       return v;
@@ -559,10 +573,13 @@ export default async function decorate(block) {
       }, v);
       mark(v, kind, x + 10, 9);
     };
-    legends.marks = legend('Session marks: square, read in the Sling job. Circle, read with the operator’s own session at submission. Half circle, split. Diamond, sealed at consent. Dot, live pulse.', [
-      [mk('job'), 'in the job'], [mk('caller@submit'), 'operator’s session'], [mk('split'), 'split'],
-      [mk('sealed at consent'), 'sealed at consent'], [mk('pulse'), 'live pulse'],
-    ]);
+    // Only the session kinds that some recipe has today.
+    const kinds = new Set(F.recipes.map(SESSION_KIND));
+    const MARKS = [['job', 'in the job', 'square, read in the Sling job'],
+      ['caller@submit', 'operator’s session', 'circle, read with the operator’s own session at submission'],
+      ['split', 'split', 'half circle, split'], ['sealed at consent', 'sealed at consent', 'diamond, sealed at consent']]
+      .filter(([k]) => kinds.has(k)).concat([['pulse', 'live pulse', 'dot, live pulse']]);
+    legends.marks = legend(`Session marks: ${MARKS.map((m) => m[2]).join('. ')}.`, MARKS.map(([k, t]) => [mk(k), t]));
     legends.marks.classList.add('lg-marks');
 
     state.built = true;

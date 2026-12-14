@@ -1,0 +1,224 @@
+/* receipt: thermal paper, a seal line, dated lines, totals and a stamp (DIRECTION.md) */
+.receipt {
+  position: relative;
+  max-inline-size: 31rem;
+  margin-block: 0 2rem;
+  padding: 1.6rem 1.5rem 1.4rem;
+  background: var(--paper-color);
+  color: var(--receipt-ink-color);
+  font-family: var(--mono-font-family);
+  font-size: var(--evidence-font-size);
+  line-height: 1.7;
+  text-align: start;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 32%);
+}
+
+/* the torn edge: paper scallops below the last line */
+.receipt::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -7px;
+  block-size: 7px;
+  background: radial-gradient(circle at 8px 0, var(--paper-color) 7px, transparent 7.5px) 0 0 / 16px 7px repeat-x;
+  content: '';
+}
+
+/* stylelint-disable-next-line selector-class-pattern -- .ProseMirror is the Canvas editor's own class */
+.receipt :is(p, .prosemirror-editor, .ProseMirror) {
+  margin: 0;
+  font: inherit;
+}
+
+.receipt a:any-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--receipt-muted-color);
+  text-underline-offset: 3px;
+}
+
+.receipt a:hover {
+  color: inherit;
+  text-decoration-color: currentcolor;
+}
+
+.receipt a:focus-visible {
+  outline: 2px solid var(--receipt-ink-color);
+  outline-offset: 2px;
+}
+
+/* the head: title and tag on one line, the seal below */
+.receipt .receipt-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1.5px dashed color-mix(in srgb, var(--receipt-ink-color) 40%, transparent);
+  margin-block-end: 0.75rem;
+}
+
+.receipt .receipt-title {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.receipt .receipt-tag {
+  grid-row: 1;
+  grid-column: 2;
+  font-weight: 600;
+}
+
+.receipt .receipt-seal {
+  grid-column: 1 / -1;
+  color: var(--receipt-muted-color);
+  overflow-wrap: anywhere;
+}
+
+.receipt .receipt-seal:empty,
+.receipt .receipt-tag:empty,
+.receipt .receipt-gap {
+  display: none;
+}
+
+/* a line: date and stage, the text below them; side by side from 600px */
+.receipt .receipt-line {
+  display: grid;
+  grid-template-columns: 4.9em minmax(0, 1fr);
+  column-gap: 0.6em;
+}
+
+.receipt .receipt-text {
+  grid-column: 2;
+}
+
+.receipt .receipt-more :is(.receipt-date, .receipt-stage) {
+  display: none;
+}
+
+@media (width >= 600px) {
+  .receipt .receipt-line {
+    grid-template-columns: 4.9em 7.4em minmax(0, 1fr);
+  }
+
+  .receipt .receipt-text {
+    grid-column: 3;
+  }
+
+  .receipt .receipt-more :is(.receipt-date, .receipt-stage) {
+    display: block;
+  }
+}
+
+.receipt .receipt-date {
+  color: var(--receipt-muted-color);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.receipt .receipt-stage {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.receipt .receipt-more .receipt-text {
+  color: var(--receipt-muted-color);
+}
+
+.receipt .receipt-note {
+  color: var(--receipt-muted-color);
+}
+
+/* totals */
+.receipt .receipt-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.receipt .receipt-value {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.receipt .receipt-first-total {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1.5px dashed color-mix(in srgb, var(--receipt-ink-color) 40%, transparent);
+}
+
+.receipt .receipt-grand {
+  margin-block-start: 0.35rem;
+  font-size: 1.55em;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+/* the stamp, in the flow after the totals, so it never covers a fact */
+.receipt .receipt-stamp {
+  display: block;
+  inline-size: fit-content;
+  margin: 1rem 0 0 auto;
+  padding: 0.25em 0.75em;
+  border: 3px solid var(--stamp-color);
+  color: var(--stamp-color);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  mix-blend-mode: multiply;
+}
+
+.receipt.open .receipt-stamp {
+  border-style: dashed;
+  border-color: var(--receipt-ink-color);
+  color: var(--receipt-ink-color);
+}
+
+@media (width >= 900px) {
+  .receipt {
+    transform: rotate(1deg);
+  }
+}
+
+/* the print: it feeds out in steps, then the stamp lands */
+.receipt.receipt-will-print {
+  clip-path: inset(-48px -48px 100% -48px);
+}
+
+.receipt.receipt-will-print .receipt-stamp {
+  opacity: 0;
+  scale: 1.6;
+}
+
+.receipt.receipt-will-print.receipt-printed {
+  clip-path: inset(-48px -48px -64px -48px);
+  transition: clip-path 0.9s steps(16, end);
+}
+
+.receipt.receipt-will-print.receipt-printed .receipt-stamp {
+  opacity: 1;
+  scale: 1;
+  transition: opacity 0.12s 0.95s, scale 0.18s 0.95s cubic-bezier(0.2, 0.8, 0.2, 1.2);
+}
+
+.receipt.receipt-will-print.receipt-printed.receipt-still,
+.receipt.receipt-will-print.receipt-printed.receipt-still .receipt-stamp {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .receipt {
+    border: 1px solid CanvasText;
+  }
+
+  .receipt .receipt-stamp {
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+}

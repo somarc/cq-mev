@@ -1005,6 +1005,11 @@
   stroke-dasharray: 3 2;
 }
 
+.anatomy-story .strip.optional {
+  fill: var(--as-paper);
+  stroke: var(--as-ink);
+}
+
 .anatomy-story .strip-label {
   font-size: 11px;
   font-weight: 600;
@@ -1105,6 +1110,12 @@
 
 .anatomy-story .gate-why {
   font-size: 10.5px;
+}
+
+.anatomy-story .x-file {
+  fill: var(--as-paper);
+  stroke: var(--as-ink);
+  stroke-width: 1.2;
 }
 
 .anatomy-story .provider {

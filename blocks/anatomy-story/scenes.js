@@ -23,7 +23,7 @@ export function buildScenes(F, labelsOf) {
   };
   S.boundary = {
     ch: 2,
-    alt: 'A cross-section of one AEM author, with the cq-mev column on the right. Each recipe is a line from the column into the layer it reads, with a mark on each area it reads. The mark shape tells the session.',
+    alt: 'A cross-section of one AEM author, with the three cq-mev packages as columns on the right: cq-mev-capture, the optional console cq-mev-ui and the optional outbox cq-mev-fleet. Each recipe is a line from the capture column into the layer it reads, with a mark on each area it reads. The mark shape tells the session.',
     scene: { view: 'boundary', on: X_ALL, hi: ['x:row:*', 'x:tile:*'] },
   };
   S['never-reads'] = {
@@ -35,16 +35,16 @@ export function buildScenes(F, labelsOf) {
   };
   S.writes = {
     ch: 2,
-    alt: 'The same cross-section, with the reads quiet. One red line goes from the helper into /var/cq-mev-helper/jobs, in the Oak layer. It is the only red line.',
+    alt: 'The same cross-section, with the reads quiet. Two red lines go into cq-mev’s own folders in the Oak layer: from cq-mev-capture into its sealed store, /var/cq-mev-capture/jobs, and from cq-mev-fleet into the outbox’s records, /var/cq-mev-fleet/outbox. They are the only red lines.',
     scene: {
-      view: 'boundary', on: X_ALL, quiet: ['x:row:*', 'x:tile:*', 'x:gate'], hi: ['x:store', 'x:strip:helper'],
+      view: 'boundary', on: X_ALL, quiet: ['x:row:*', 'x:tile:*', 'x:outbox', 'x:strip:ui'], hi: ['x:store', 'x:outbox-store', 'x:strip:capture', 'x:strip:fleet'],
     },
   };
   S.outbound = {
     ch: 2,
-    alt: 'The same cross-section. One line leaves through the connectors package and stops at a closed gate outside the author. The model provider sits past the gate, and no line reaches it.',
+    alt: 'The same cross-section. One dashed line leaves the cq-mev-fleet column: the outbox file, one a UTC day, signed and sealed to csme-workspace’s key. It passes a consent gate outside the author: the package installs disabled, a listed admin must consent, and AEM opens no connection. No other line leaves the author.',
     scene: {
-      view: 'boundary', on: X_ALL, quiet: ['x:row:*', 'x:tile:*', 'x:store'], hi: ['x:gate', 'x:strip:connectors', 'x:row:bundle-publisher-inference@2'],
+      view: 'boundary', on: X_ALL, quiet: ['x:row:*', 'x:tile:*', 'x:store', 'x:strip:capture', 'x:strip:ui'], hi: ['x:outbox', 'x:strip:fleet', 'x:outbox-store'],
     },
   };
 
@@ -80,9 +80,10 @@ export function buildScenes(F, labelsOf) {
       strata: 'narrow', on: ['frame'], quiet: ['band:*'], hi: ['unknown'],
     },
   };
+  const bd = (F.blocks || []).find((b) => b.id === 'diffs') || {};
   S.compare = {
     ch: 5,
-    alt: 'Two sealed runs side by side, matched row by row by subject key. Five outcomes: new, gone, still, changed, not comparable. Below: the three diffs that are built, and the catalogs that have no diff yet (#314).',
+    alt: `Two sealed runs side by side, matched row by row by subject key. Five outcomes: new, gone, still, changed, not comparable. Below: the ${F.counts.diffViews} diffs that are built, and the catalogs that have no diff yet${bd.noneIssue ? ` (#${bd.noneIssue})` : ''}.`,
     scene: {
       strata: 'narrow', on: ['frame', 'cmp:*'], quiet: ['band:*'], hi: [],
     },
@@ -152,23 +153,26 @@ export function buildScenes(F, labelsOf) {
       strata: 'full', on: ['frame', 'band:*', 'bandsub', 'chip:*', 'rel'], release: true,
     },
   };
+  const rp = F.recipePlacesToday || { places: [] };
+  const { places } = rp;
   S.places = {
     ch: 7,
-    alt: 'One recipe in the middle, with lines to the ten places where it is written by hand today: six in the Java bundle, four in the console, tests and docs.',
+    alt: `One recipe in the middle, with lines to the ${places.length} places where it was written by hand before the recipe descriptor (#${rp.issue}): six in the Java bundle, four in the console, tests and docs.`,
     scene: {
       strata: 'narrow', on: ['frame', 'place:*'], quiet: ['band:*'], hi: ['onerecipe'],
     },
   };
   S.descriptor = {
     ch: 7,
-    alt: 'The ten places fold into one recipe descriptor (#315, on main since PR #345, not yet released). Five readers take it from there: Java, recipes.json, the UI test, check_repository.py and the anatomy map.',
+    alt: `The ${places.length} places fold into one recipe descriptor (#${rp.issue}${rp.releasedIn ? `, released in ${rp.releasedIn}` : ''}). Five readers take it from there: Java, recipes.json, the UI test, check_repository.py and the anatomy map.`,
     scene: {
       strata: 'narrow', on: ['frame', 'reader:*'], quiet: ['band:*', 'place:*'], hi: ['descriptor'], collapse: true,
     },
   };
+  const statusOf = (id) => ((F.blocks || []).find((b) => b.id === id) || {}).status || 'designed';
   S.designed = {
     ch: 7,
-    alt: 'The recipe map again, quiet. Three outlined blocks are designed, not built: health checks (#190), pinned baselines (#188) and scheduled captures (#189). launches@1 (#191) is faint in the Content layer: deferred.',
+    alt: `The recipe map again, quiet. Pinned baselines (#188) are ${statusOf('pinned-baselines')}, scheduled captures (#189) are ${statusOf('scheduled-captures')}, and health checks (#190) are ${statusOf('health-checks')}. launches@1 (#191) is faint in the Content layer: deferred.`,
     scene: {
       strata: 'full', on: ['frame', 'band:*', 'bandsub', 'd:191'], quiet: ['chip:*', 'r:*'], hi: ['d:188', 'd:189', 'd:190'],
     },
@@ -177,29 +181,29 @@ export function buildScenes(F, labelsOf) {
   const DIR = ['frame', 'band:*', 'dir:*'];
   S.direction = {
     ch: 8,
-    alt: 'Inside the author: captures, the sealed store, and the catalogs and diffs, all built. Below them, a dashed path that is designed, not built, goes through the exact-payload consent gate and stops at a closed gate in the wall of the author: no key on any instance. Outside, a trusted, authorized AI agent is drawn as an outline: designed (#325).',
+    alt: 'Inside the author: captures, the sealed store, and the catalogs and diffs, all built, and no model code. The outbox reads the sealed runs and writes one signed, sealed file a UTC day. Its path passes the consent gate and leaves the author through a local folder; AEM opens no connection. Outside, csme-workspace reads the file. It is drawn as an outline: a draft, not live.',
     scene: {
-      strata: 'narrow', on: DIR, quiet: ['band:*'], hi: ['dir:key', 'dir:agent'],
+      strata: 'narrow', on: DIR, quiet: ['band:*', 'dir:agent', 'dir:advice', 'dir:health', 'dir:alert'], hi: ['dir:outbox', 'dir:consent', 'dir:wall', 'dir:fleet'],
     },
   };
   S.adviser = {
     ch: 8,
-    alt: 'The adviser side: the agent outside the author, the consent gate, and an advice record that is stored apart from the sealed evidence. All three are outlines: designed, not built.',
+    alt: 'The adviser side, outside the author: csme-workspace reads the outbox files, FluffyJaws answers questions over those runs, and its advice stays apart from the sealed evidence. Inside the author no model code runs. The outside parts are outlines: drafts, not live.',
     scene: {
-      strata: 'narrow', on: DIR, quiet: ['band:*', 'dir:health', 'dir:alert'], hi: ['dir:agent', 'dir:advice', 'dir:consent'],
+      strata: 'narrow', on: DIR, quiet: ['band:*', 'dir:health', 'dir:alert'], hi: ['dir:fleet', 'dir:agent', 'dir:advice', 'dir:none'],
     },
   };
   S['health-checks'] = {
     ch: 8,
-    alt: 'The health checks cq-mev-live and cq-mev-evidence (#190), drawn as an outline: designed, not built. Upstream alerting outside the author reads them. OK never means healthy.',
+    alt: 'The health checks cq-mev-live and cq-mev-evidence (#190), drawn as an outline: deferred, not built. Upstream alerting outside the author would read them. OK never means healthy.',
     scene: {
-      strata: 'narrow', on: DIR, quiet: ['band:*', 'dir:agent', 'dir:advice', 'dir:consent', 'dir:key'], hi: ['dir:health', 'dir:alert'],
+      strata: 'narrow', on: DIR, quiet: ['band:*', 'dir:fleet', 'dir:agent', 'dir:advice', 'dir:consent', 'dir:wall', 'dir:outbox'], hi: ['dir:health', 'dir:alert'],
     },
   };
   S.rules = {
     ch: 9,
-    alt: 'The whole boundary again: cq-mev reads the six layers, writes only its own records in one place, and its one outbound path stops at the closed gate.',
-    scene: { view: 'boundary', on: X_ALL, hi: ['x:store', 'x:gate'] },
+    alt: 'The whole boundary again: cq-mev reads the six layers, writes only its own records in two folders, and its one outbound path, the outbox file, leaves only after a listed admin consents.',
+    scene: { view: 'boundary', on: X_ALL, hi: ['x:store', 'x:outbox-store', 'x:outbox'] },
   };
   return S;
 }

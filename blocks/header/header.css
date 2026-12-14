@@ -6,16 +6,18 @@ header {
 }
 
 header .header {
-  --nav-ink: #222323;
-  --nav-muted: #666963;
-  --nav-line: #e0e2da;
-  --nav-paper: #fafbf7;
-  --nav-mono: ui-monospace, sfmono-regular, consolas, monospace;
+  /* the i2i house chrome (DIRECTION.md): white on the field, mono */
+  --nav-ink: var(--on-field-color);
+  --nav-muted: var(--on-field-muted-color);
+  --nav-line: var(--on-field-line-color);
+  --nav-paper: var(--field-color);
+  --nav-hover: rgb(255 255 255 / 12%);
+  --nav-mono: var(--mono-font-family);
 }
 
 header .nav-wrapper {
   border-bottom: 1px solid var(--nav-line);
-  background-color: rgb(250 251 247 / 94%);
+  background-color: var(--nav-paper);
   backdrop-filter: saturate(1.2) blur(10px);
 }
 
@@ -34,7 +36,7 @@ header nav {
   height: var(--nav-height);
   margin: 0 auto;
   padding: 0 20px;
-  font: 14px/1.2 var(--body-font-family);
+  font: 13px/1.2 var(--nav-mono);
   color: var(--nav-ink);
 }
 
@@ -121,9 +123,9 @@ header .nav-toggle {
   padding: 7px 10px;
   border: 1px solid var(--nav-line);
   border-radius: 4px;
-  background: #fff;
+  background: transparent;
   color: var(--nav-ink);
-  font: 600 13px/1 var(--body-font-family);
+  font: 600 12px/1 var(--nav-mono);
   cursor: pointer;
 }
 
@@ -362,7 +364,7 @@ header .nav-ext {
   }
 
   header .nav-level:hover {
-    background: #eef0e9;
+    background: var(--nav-hover);
   }
 
   header .nav-level[aria-current],
