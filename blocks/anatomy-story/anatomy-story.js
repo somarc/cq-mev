@@ -550,7 +550,8 @@ export default async function decorate(block) {
       items.forEach(([draw, text]) => {
         draw(v, lx);
         const t = s('text', { class: 'lg-t', x: lx + 26, y: 13 }, v, text);
-        /* text measured before layout reads 0: estimate from the 11px label instead of collapsing the legend */
+        /* text measured before layout reads 0: estimate from the 11px label,
+           so the legend does not collapse */
         lx += 26 + (t.getComputedTextLength() || text.length * 6.4) + 14;
       });
       v.setAttribute('viewBox', `0 0 ${Math.ceil(lx)} 18`);
