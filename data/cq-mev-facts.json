@@ -228,7 +228,7 @@
    "id": "jvm",
    "layer": "runtime",
    "label": "JVM",
-   "detail": "Live heap after collection and GC time; memory pools, threads, the process, allowlisted JVM options and the free space of the volumes under the repository (MBean attributes and file-system metadata)"
+   "detail": "Live heap, GC time, threads, the process, JVM options and free disk space (MBeans, file-system metadata)"
   }
  ],
  "packages": [
