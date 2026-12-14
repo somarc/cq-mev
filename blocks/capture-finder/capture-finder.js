@@ -120,7 +120,9 @@ export default async function decorate(block) {
     else if (error) body = [el('p', null, 'The recipe facts could not load.')];
     else body = [el('p', null, 'This recipe is not in the facts file.')];
     const details = el('details', null, summary, el('div', { class: 'capture-finder-detail' }, body));
-    const li = el('li', { 'data-layer': recipe ? recipe.layer : '' }, details);
+    /* an anchor per recipe, so a link can open one answer: #index-complexity-1 */
+    const anchor = r.id ? r.id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : null;
+    const li = el('li', { 'data-layer': recipe ? recipe.layer : '', id: anchor }, details);
     list.append(li);
     const hay = [
       summary.textContent, recipe && recipe.name, recipe && recipe.question, layerLabel,
@@ -169,6 +171,9 @@ export default async function decorate(block) {
     first.details.open = true;
     first.details.querySelector('summary').focus();
   });
+  /* a symptom handed over from another page (?q=), or one recipe asked for by its anchor */
+  const asked = new URLSearchParams(window.location.search).get('q');
+  if (asked) input.value = asked.slice(0, 120);
   chips.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -177,6 +182,17 @@ export default async function decorate(block) {
     apply();
   });
   apply();
+  /* the block loads after the browser looked for the anchor: open it and scroll to it here */
+  const target = window.location.hash ? items.find((it) => `#${it.li.id}` === window.location.hash) : null;
+  if (target) {
+    target.details.open = true;
+    requestAnimationFrame(() => target.li.scrollIntoView({ block: 'start' }));
+  } else if (asked) {
+    /* a symptom from another page: one match opens, and the finder comes into view */
+    const shown = items.filter((it) => !it.li.hidden);
+    if (shown.length === 1) shown[0].details.open = true;
+    requestAnimationFrame(() => block.scrollIntoView({ block: 'start' }));
+  }
 
   /* print: every recipe open */
   let wasOpen = [];

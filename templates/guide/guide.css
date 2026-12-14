@@ -1,24 +1,38 @@
-/* guide: a calm long-form reading layout with a side table of contents */
+/*
+ * guide: the guide room of the i2i house (DIRECTION.md). The route and the claims sit on the field; the reading
+ * surface is receipt paper. A band opens each page, a ticket strip shows the route, and the next station closes it.
+ */
 body.guide {
-  --guide-ink: #222323;
-  --guide-muted: #666963;
-  --guide-line: #e0e2da;
-  --guide-soft: #f0f1eb;
-  --guide-green: #346249;
-  --guide-mono: ui-monospace, sfmono-regular, consolas, monospace;
-  --guide-measure: 40em;
+  --guide-ink: var(--receipt-ink-color);
+  --guide-muted: var(--receipt-muted-color);
+  --guide-line: color-mix(in srgb, var(--receipt-ink-color) 16%, transparent);
+  --guide-soft: color-mix(in srgb, var(--receipt-ink-color) 6%, var(--paper-color));
+  --guide-measure: 38em;
+  --guide-gutter: 20px;
+
+  background-color: var(--paper-color);
 }
 
 body.guide main {
   box-sizing: border-box;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 24px;
+  color: var(--guide-ink);
+  font-family: var(--serif-font-family);
+  font-size: 19px;
+  line-height: 1.6;
+}
+
+body.guide main > * {
+  box-sizing: border-box;
   max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 20px 24px;
-  font-size: 18px;
+  margin-inline: auto;
+  padding-inline: var(--guide-gutter);
 }
 
 body.guide main > .section {
-  margin: 0;
+  margin-block: 0;
 }
 
 body.guide main > .section > div {
@@ -27,33 +41,26 @@ body.guide main > .section > div {
   padding: 0;
 }
 
-body.guide main h1 {
-  margin-top: 1em;
-  font-size: clamp(32px, 5vw, 44px);
-}
-
-body.guide main > .section:first-of-type h1 {
-  max-width: 18em;
-}
-
+/* ---------- reading: receipt paper, serif text, mono evidence ---------- */
 body.guide main h2 {
   margin: 0 0 0.4em;
-  padding-top: 40px;
-  font-size: 26px;
-  letter-spacing: -0.01em;
-}
-
-body.guide main > .section:not(:first-of-type) {
-  margin-top: 40px;
-  border-top: 1px solid var(--guide-line);
-}
-
-body.guide main > .section.guide-end-container {
-  border-top: 0;
+  padding-top: 48px;
+  font-family: var(--serif-font-family);
+  font-size: clamp(1.7rem, 1.3rem + 1.2vw, 2.2rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
 }
 
 body.guide main h3 {
-  font-size: 20px;
+  font-family: var(--serif-font-family);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+body.guide main > .section + .section:not(.guide-end-container) {
+  margin-top: 40px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--receipt-ink-color) 28%, transparent);
 }
 
 body.guide main li {
@@ -66,7 +73,8 @@ body.guide main li > p {
 }
 
 body.guide main pre {
-  font-family: var(--guide-mono);
+  background: var(--guide-soft);
+  font-family: var(--mono-font-family);
   font-size: 14px;
 }
 
@@ -79,32 +87,67 @@ body.guide main pre code {
 body.guide main blockquote {
   margin: 1.4em 0 0;
   padding: 12px 16px;
-  border-left: 3px solid var(--guide-green);
+  border-left: 3px solid var(--field-color);
   background: var(--guide-soft);
-  font-size: 16px;
+  font-size: 17px;
 }
 
 body.guide main blockquote p {
   margin: 0;
 }
 
-/* table of contents: a box under the intro on small screens */
+body.guide main .default-content-wrapper > :is(p, ul, ol, blockquote, pre) {
+  max-width: var(--guide-measure);
+}
+
+body.guide main .default-content-wrapper a:any-link {
+  color: var(--field-color);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--field-color) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+body.guide main .default-content-wrapper a:hover {
+  color: var(--field-color);
+  text-decoration-color: currentcolor;
+}
+
+body.guide .guide-band code {
+  font-family: var(--mono-font-family);
+  font-size: 0.8em;
+}
+
+body.guide main .default-content-wrapper code {
+  padding: 0.08em 0.3em;
+  background: var(--guide-soft);
+  font-family: var(--mono-font-family);
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+}
+
+body.guide main :any-link:focus-visible {
+  outline: 2px solid var(--field-color);
+  outline-offset: 2px;
+}
+
+/* ---------- table of contents: a box under the band on small screens ---------- */
 body.guide .guide-toc {
-  margin: 32px 0 0;
-  font-size: 15px;
+  margin-top: 28px;
+  font-family: var(--mono-font-family);
+  font-size: 13px;
   line-height: 1.4;
 }
 
 body.guide .guide-toc-inner {
   padding: 14px 16px;
   border: 1px solid var(--guide-line);
-  border-radius: 6px;
 }
 
 body.guide .guide-toc-title {
   margin: 0 0 8px;
   color: var(--guide-muted);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -134,169 +177,380 @@ body.guide .guide-toc-link:hover {
 }
 
 body.guide .guide-toc-link[aria-current] {
-  border-left-color: var(--guide-ink);
+  border-left-color: var(--field-color);
   color: var(--guide-ink);
   font-weight: 600;
 }
 
-/* end of page: previous and next, then the source stamp */
-body.guide .guide-end {
-  margin-top: 56px;
-  padding-top: 24px;
-  border-top: 1px solid var(--guide-line);
+/* ---------- the band: station, title, lede and the route, on the field ---------- */
+body.guide main > .guide-band {
+  max-width: none;
+  margin-block: 0 40px;
+  padding: 48px max(var(--guide-gutter), calc((100% - 1180px) / 2 + var(--guide-gutter))) 0;
+  background: var(--field-color);
+  color: var(--on-field-color);
 }
 
-body.guide .guide-pager {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+body.guide .guide-band-text {
+  max-width: 46rem;
 }
 
-body.guide .guide-pager-link {
-  display: grid;
-  gap: 2px;
-  padding: 14px 16px;
-  border: 1px solid var(--guide-line);
-  border-radius: 6px;
-  background: #fff;
-  color: var(--guide-ink);
-  text-decoration: none;
-}
-
-body.guide .guide-pager-link:hover {
-  border-color: var(--guide-ink);
-  color: var(--guide-ink);
-  text-decoration: none;
-}
-
-body.guide .guide-pager .guide-pager-next {
-  grid-column: 2;
-  text-align: right;
-}
-
-body.guide .guide-pager-label {
-  color: var(--guide-muted);
-  font-size: 12px;
-  font-weight: 600;
+body.guide .guide-kicker {
+  margin: 0 0 18px;
+  color: var(--on-field-muted-color);
+  font-family: var(--mono-font-family);
+  font-size: var(--evidence-font-size);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-body.guide .guide-pager-prev .guide-pager-label::before {
-  content: '← ';
+body.guide .guide-band h1 {
+  margin: 0 0 0.35em;
+  font-family: var(--serif-font-family);
+  font-size: var(--title-font-size);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
 }
 
-body.guide .guide-pager-next .guide-pager-label::after {
-  content: ' →';
+body.guide .guide-band h1 + p,
+body.guide .guide-band-text > p:not(.guide-kicker) {
+  max-width: 34em;
+  margin: 0;
+  color: var(--on-field-color);
+  font-size: var(--claim-font-size);
+  line-height: 1.45;
 }
 
-body.guide .guide-pager-title {
-  font-size: 17px;
+body.guide .guide-band :is(.guide-band-text a:any-link, .guide-band-text a:hover) {
+  color: var(--on-field-color);
+}
+
+/* the strip: the route as a ticket, this station stamped */
+body.guide .guide-route {
+  margin: 36px 0 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body.guide .guide-route ol {
+  display: flex;
+  gap: 0;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--on-field-line-color);
+  list-style: none;
+}
+
+body.guide .guide-route li {
+  flex: 1 0 auto;
+}
+
+body.guide .guide-route-link {
+  display: grid;
+  gap: 2px;
+  padding: 12px 18px 16px 0;
+  border-top: 3px solid transparent;
+  margin-top: -2px;
+  color: var(--on-field-muted-color);
+  font-family: var(--mono-font-family);
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+body.guide .guide-route-link:hover {
+  color: var(--on-field-color);
+}
+
+body.guide .guide-route-link[aria-current] {
+  border-top-color: var(--on-field-color);
+  color: var(--on-field-color);
   font-weight: 600;
 }
 
-body.guide .guide-source {
-  margin: 20px 0 0;
-  color: var(--guide-muted);
-  font-size: 13px;
+body.guide .guide-route-n {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
 }
 
-body.guide .guide-source code {
-  font-family: var(--guide-mono);
+/* the landing: the door and the route ticket */
+body.guide .guide-band-landing {
+  padding-bottom: 64px;
+}
+
+body.guide .guide-door {
+  margin: 32px 0 0;
+}
+
+body.guide .guide-door label {
+  display: block;
+  margin: 0 0 10px;
+  font-family: var(--serif-font-family);
+  font-size: 1.6rem;
+  font-style: italic;
+  font-weight: 300;
+}
+
+body.guide .guide-door-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 34rem;
+}
+
+body.guide .guide-door input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 2px solid var(--on-field-color);
+  background: rgb(255 255 255 / 10%);
+  color: var(--on-field-color);
+  font: 400 16px var(--mono-font-family);
+}
+
+body.guide .guide-door input::placeholder {
+  color: var(--on-field-muted-color);
+}
+
+body.guide .guide-door button {
+  padding: 12px 18px;
+  border: 0;
+  background: var(--paper-color);
+  color: var(--receipt-ink-color);
+  font: 600 var(--evidence-font-size) var(--mono-font-family);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+body.guide .guide-door :focus-visible {
+  outline: 2px solid var(--on-field-color);
+  outline-offset: 3px;
+}
+
+body.guide .guide-ticket {
+  max-width: 34rem;
+  margin: 40px 0 0;
+  padding: 1.4rem 1.5rem 1.6rem;
+  background: var(--paper-color);
+  color: var(--receipt-ink-color);
+  font-family: var(--mono-font-family);
+  font-size: var(--evidence-font-size);
+  box-shadow: 0 24px 48px rgb(0 0 0 / 30%);
+}
+
+body.guide .guide-ticket-title {
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--receipt-ink-color) 40%, transparent);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+body.guide .guide-ticket ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.guide .guide-ticket li {
+  margin: 0;
+}
+
+body.guide .guide-ticket-link {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  column-gap: 0.6em;
+  padding: 0.55rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+body.guide .guide-ticket li + li {
+  border-top: 1px solid var(--guide-line);
+}
+
+body.guide .guide-ticket-n {
+  grid-row: span 2;
+  color: var(--receipt-muted-color);
+}
+
+body.guide .guide-ticket-l {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body.guide .guide-ticket-q {
+  color: var(--receipt-muted-color);
+  font-family: var(--serif-font-family);
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+body.guide .guide-ticket-link:hover .guide-ticket-q {
+  color: var(--receipt-ink-color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body.guide .guide-ticket-link:focus-visible {
+  outline: 2px solid var(--field-color);
+  outline-offset: 2px;
+}
+
+/* the landing's own list of pages: the route replaces it (outside Canvas) */
+body.guide main > .section.guide-index-replaced {
+  display: none;
+}
+
+/* ---------- the end: the next station, on the field, then the source stamp ---------- */
+body.guide main > .section.guide-end-container {
+  max-width: none;
+  margin-top: 64px;
+  padding: 0;
+}
+
+body.guide .guide-next {
+  display: grid;
+  gap: 14px;
+  padding: 44px max(var(--guide-gutter), calc((100% - 1180px) / 2 + var(--guide-gutter))) 40px;
+  background: var(--field-color);
+}
+
+body.guide .guide-next-link {
+  display: grid;
+  gap: 6px;
+  max-width: 46rem;
+  color: var(--on-field-color);
+  text-decoration: none;
+}
+
+body.guide .guide-next-kicker {
+  color: var(--on-field-muted-color);
+  font-family: var(--mono-font-family);
+  font-size: var(--evidence-font-size);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body.guide .guide-next-label {
+  font-size: var(--title-font-size);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+body.guide .guide-next-label::after {
+  content: ' →';
+}
+
+body.guide .guide-next-q {
+  color: var(--on-field-muted-color);
+  font-size: var(--claim-font-size);
+  font-style: italic;
+}
+
+body.guide .guide-next-link:hover .guide-next-label {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+body.guide .guide-prev-link {
+  color: var(--on-field-muted-color);
+  font-family: var(--mono-font-family);
+  font-size: var(--evidence-font-size);
+  text-decoration: none;
+}
+
+body.guide .guide-prev-link:hover {
+  color: var(--on-field-color);
+}
+
+body.guide .guide-next :focus-visible {
+  outline: 2px solid var(--on-field-color);
+  outline-offset: 4px;
+}
+
+body.guide .guide-source {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 20px auto 0;
+  padding-inline: var(--guide-gutter);
+  color: var(--guide-muted);
+  font-family: var(--mono-font-family);
   font-size: 12px;
 }
 
-body.guide .guide-source a:any-link {
+body.guide main .guide-end .guide-source code {
+  font-family: var(--mono-font-family);
+  font-size: 12px;
+}
+
+body.guide main .guide-end .guide-source a:any-link {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-/* reading text: measure, links, inline code, the landing index */
-body.guide main .default-content-wrapper > p,
-body.guide main .default-content-wrapper > ul,
-body.guide main .default-content-wrapper > ol,
-body.guide main .default-content-wrapper > blockquote,
-body.guide main .default-content-wrapper > pre {
-  max-width: var(--guide-measure);
-}
+/* ---------- desktop: the text column and a sticky table of contents beside it ---------- */
+@media (width >= 900px) {
+  body.guide {
+    --guide-gutter: 32px;
+  }
 
-body.guide main .default-content-wrapper a:any-link {
-  text-decoration: underline;
-  text-decoration-color: #b9bcb2;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
+  body.guide .guide-band-landing {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(40px, 6vw, 96px);
+    align-items: start;
+  }
 
-body.guide main .default-content-wrapper a:hover {
-  color: var(--guide-green);
-  text-decoration-color: currentcolor;
-}
-
-body.guide main .default-content-wrapper code {
-  padding: 0.08em 0.3em;
-  border-radius: 3px;
-  background: var(--guide-soft);
-  font-family: var(--guide-mono);
-  font-size: 0.84em;
-  overflow-wrap: anywhere;
-}
-
-body.guide main .default-content-wrapper:has(> #in-this-guide) > ul {
-  padding: 0;
-  list-style: none;
-}
-
-body.guide main .default-content-wrapper:has(> #in-this-guide) > ul > li {
-  margin: 0;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--guide-line);
-  color: var(--guide-muted);
-}
-
-body.guide main .default-content-wrapper:has(> #in-this-guide) > ul > li > a {
-  color: var(--guide-ink);
-  font-weight: 600;
-}
-
-body.guide main > .section:first-of-type h1 + p {
-  max-width: 36em;
-  color: #3b3d3a;
-}
-
-@media (width < 700px) {
-  body.guide main > .section:first-of-type h1 + p {
-    font-size: 1.06em;
+  body.guide .guide-band-landing .guide-ticket {
+    margin-top: 0;
+    transform: rotate(1deg);
   }
 }
 
-body.guide main :any-link:focus-visible {
-  outline: 2px solid var(--guide-ink);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-/* desktop: text column and a sticky table of contents beside it */
 @media (width >= 1000px) {
-  body.guide main {
-    padding: 0 32px 32px;
-  }
-
   body.guide main.guide-has-toc {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 13.5rem;
-    column-gap: 56px;
+    grid-template-columns:
+      [full-start] minmax(var(--guide-gutter), 1fr)
+      [text-start] minmax(0, 46rem) [text-end] minmax(56px, 164px)
+      [toc-start] 13.5rem [toc-end] minmax(var(--guide-gutter), 1fr) [full-end];
   }
 
   body.guide main.guide-has-toc > * {
-    grid-column: 1;
+    grid-column: text;
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  body.guide main.guide-has-toc > .guide-band {
+    grid-column: full;
+    padding-inline: max(var(--guide-gutter), calc((100% - 1180px) / 2 + var(--guide-gutter)));
+  }
+
+  body.guide main.guide-has-toc > .section.guide-end-container {
+    grid-column: full;
   }
 
   body.guide main.guide-has-toc > .guide-toc {
-    grid-column: 2;
+    grid-column: toc;
     grid-row: 2 / span var(--guide-rows, 1);
     margin: 0;
-    padding-top: 40px;
+    padding-top: 48px;
   }
 
   body.guide .guide-toc-inner {
@@ -307,36 +561,25 @@ body.guide main :any-link:focus-visible {
     padding: 0;
     border: 0;
   }
-
-  body.guide .guide-toc-link {
-    padding: 6px 0 6px 14px;
-    border-left-color: var(--guide-line);
-  }
 }
 
 @media print {
-  body.guide main {
-    max-width: none;
-    padding: 0;
+  body.guide .guide-band,
+  body.guide .guide-next {
+    background: none;
+    color: inherit;
   }
 
+  body.guide .guide-route,
+  body.guide .guide-door,
   body.guide .guide-toc,
-  body.guide .guide-pager {
+  body.guide .guide-next {
     display: none;
   }
+}
 
-  body.guide main h2 {
-    padding-top: 12pt;
-    font-size: 15pt;
-    break-after: avoid;
-  }
-
-  body.guide main > .section:not(:first-of-type) {
-    margin-top: 12pt;
-  }
-
-  body.guide .guide-end {
-    margin-top: 12pt;
-    padding-top: 6pt;
+@media (forced-colors: active) {
+  body.guide .guide-route-link[aria-current] {
+    border-top-color: CanvasText;
   }
 }
