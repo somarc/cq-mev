@@ -40,6 +40,36 @@
 
   /* nav height */
   --nav-height: 56px;
+
+  /* the i2i house (DIRECTION.md): claims sit on the field, evidence is printed on receipt paper */
+  --field-color: #002fa7;
+  --field-deep-color: #00268a;
+  --on-field-color: #fff;
+  --on-field-muted-color: #b8c5e6;
+  --on-field-line-color: rgb(255 255 255 / 30%);
+  --paper-color: #f6f3ea;
+  --receipt-ink-color: #16161a;
+  --receipt-muted-color: #6b6a69;
+  --stamp-color: #c8281a;
+  --serif-font-family: newsreader, newsreader-fallback, georgia, serif;
+  --mono-font-family: 'IBM Plex Mono', plex-mono-fallback, ui-monospace, menlo, monospace;
+  --field-space: clamp(56px, 8vw, 112px);
+  --claim-font-size: clamp(1.15rem, 0.9rem + 0.6vw, 1.45rem);
+  --display-font-size: clamp(3rem, 1.6rem + 4.6vw, 6.25rem);
+  --title-font-size: clamp(2.1rem, 1.4rem + 2vw, 3.4rem);
+  --evidence-font-size: 0.8125rem;
+}
+
+@font-face {
+  font-family: newsreader-fallback;
+  size-adjust: 93%;
+  src: local('Georgia');
+}
+
+@font-face {
+  font-family: plex-mono-fallback;
+  size-adjust: 100%;
+  src: local('Menlo'), local('Courier New');
 }
 
 /* fallback fonts */
@@ -365,4 +395,136 @@ main > .section:first-of-type h1 {
 main > .section:first-of-type h1 + p {
   font-size: 1.15em;
   line-height: 1.5;
+}
+
+/* the i2i house: section styles an author picks in section metadata (style: field, split).
+   Typography rules reach default content only; blocks own their insides. */
+main > .section.field {
+  margin: 0;
+  padding-block: var(--field-space);
+  background-color: var(--field-color);
+  color: var(--on-field-color);
+  font-family: var(--serif-font-family);
+}
+
+main > .section.field:first-of-type {
+  padding-block-start: clamp(40px, 6vw, 88px);
+}
+
+main > .section.field + .section.field {
+  padding-block-start: 0;
+}
+
+main > .section.field .default-content-wrapper :is(h1, h2, h3) {
+  font-family: var(--serif-font-family);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+main > .section.field .default-content-wrapper h1 {
+  max-inline-size: 13em;
+  margin-block: 0 0.35em;
+  font-size: var(--display-font-size);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+main > .section.field .default-content-wrapper :is(h1, h2) em {
+  font-style: italic;
+}
+
+main > .section.field .default-content-wrapper h2 {
+  max-inline-size: 22em;
+  margin-block: 0 0.4em;
+  font-size: var(--title-font-size);
+  line-height: 1.05;
+}
+
+main > .section.field .default-content-wrapper h3 {
+  margin-block: 1.2em 0.2em;
+  font-size: var(--heading-font-size-m);
+  font-weight: 500;
+}
+
+main > .section.field .default-content-wrapper :is(p, li) {
+  font-size: var(--claim-font-size);
+  line-height: 1.45;
+}
+
+main > .section.field .default-content-wrapper > :is(p, ul, ol) {
+  max-inline-size: 32em;
+}
+
+main > .section.field .default-content-wrapper code {
+  font-family: var(--mono-font-family);
+  font-size: 0.8em;
+}
+
+main > .section.field .default-content-wrapper a:any-link {
+  color: var(--on-field-color);
+  text-decoration-color: var(--on-field-line-color);
+}
+
+main > .section.field .default-content-wrapper a:hover {
+  color: var(--on-field-color);
+  text-decoration-color: currentcolor;
+}
+
+main > .section.field .default-content-wrapper a:focus-visible {
+  outline: 2px solid var(--on-field-color);
+  outline-offset: 3px;
+}
+
+/* on the field, a button is a mono label over a rule, not a pill */
+main > .section.field .default-content-wrapper p.button-wrapper {
+  display: inline-block;
+  margin-block: 1.6em 0;
+  margin-inline-end: 2em;
+}
+
+main > .section.field .default-content-wrapper a.button:any-link {
+  border: 0;
+  border-block-end: 2px solid currentcolor;
+  border-radius: 0;
+  padding: 0 0 4px;
+  background: none;
+  color: var(--on-field-color);
+  font-family: var(--mono-font-family);
+  font-size: var(--evidence-font-size);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+main > .section.field .default-content-wrapper a.button.secondary:any-link {
+  border-block-end-color: var(--on-field-line-color);
+}
+
+main > .section.field .default-content-wrapper a.button:hover {
+  border-block-end-color: currentcolor;
+  color: var(--on-field-color);
+}
+
+/* split: the claim beside its evidence (default content, then a block); stacked below 900px */
+main > .section.split > div + div {
+  margin-block-start: 40px;
+}
+
+@media (width >= 900px) {
+  main > .section.split {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(40px, 6vw, 96px);
+    align-items: start;
+
+    /* the same content edge as a plain section: a 1200px wrapper plus its 32px padding, centred */
+    padding-inline: max(32px, calc((100% - 1200px) / 2));
+  }
+
+  main > .section.split > div,
+  main > .section.split > div + div {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
 }
