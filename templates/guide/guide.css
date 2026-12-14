@@ -226,10 +226,6 @@ body.guide .guide-band :is(.guide-band-text a:any-link, .guide-band-text a:hover
   color: var(--on-field-color);
 }
 
-body.guide .guide-band-route {
-  min-height: 64px;
-}
-
 /* the strip: the route as a ticket, this station stamped */
 body.guide .guide-route {
   margin: 36px 0 0;

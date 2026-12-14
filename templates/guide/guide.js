@@ -235,7 +235,7 @@ async function fillRoute(main, band, endBox) {
   endBox.prepend(nextStation(route, i));
 }
 
-export default function decorate(main) {
+export default async function decorate(main) {
   ensureIds(main);
   const authoring = document.documentElement.hasAttribute('quick-edit');
   const here = pathOf(window.location.href);
@@ -266,11 +266,20 @@ export default function decorate(main) {
     main.classList.add('guide-has-toc');
   }
 
-  /* the end: the next station, then the source stamp */
+  /* the end: the next station, then the source stamp. Like every section it stays hidden until
+     loadSections reaches it, so the sections above never push it down after it appears. */
   const end = el('div', { class: 'guide-end' });
   const commit = getMetadata('guide-source');
   if (commit) end.append(sourceStamp(commit));
-  main.append(el('div', { class: 'section guide-end-container' }, end));
+  const endSection = el('div', { class: 'section guide-end-container', 'data-section-status': 'initialized' }, end);
+  endSection.style.display = 'none';
+  main.append(endSection);
   main.style.setProperty('--guide-rows', String(sections.length));
-  fillRoute(main, band, end);
+
+  /* the route is in the band before the page appears (so the band doesn't grow after it), unless
+     the nav document is slow: then it arrives late rather than holding the page */
+  await Promise.race([
+    fillRoute(main, band, end),
+    new Promise((resolve) => { setTimeout(resolve, 1200); }),
+  ]);
 }
