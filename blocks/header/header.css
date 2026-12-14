@@ -523,8 +523,8 @@ header .nav-ext {
   }
 }
 
-/* up to 1439 px, a page with eight or more chapters keeps the icon and hides the wordmark, as below 1280 px */
-@media (width >= 1280px) and (width < 1440px) {
+/* up to 1599 px, a page with eight or more chapters keeps the icon and hides the wordmark, as below 1280 px */
+@media (width >= 1280px) and (width < 1600px) {
   header nav:has(.nav-chapters li:nth-child(8)) .nav-wordmark {
     position: absolute;
     width: 1px;
