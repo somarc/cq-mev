@@ -2,52 +2,70 @@
 import { s, byId, plain } from './util.js';
 import { SESSION_KIND } from './story-diagram-more.js';
 
-const W = 900;
+const W = 1084;
 const G = {
   frameX: 8,
-  frameR: 752,
+  frameR: 910,
   frameTop: 58,
   bandLabelX: 18,
-  tileRight: 528,
-  slot: 84,
-  labelRight: 700,
-  helper: { x: 706, w: 22 },
-  con: { x: 734, w: 12 },
-  rightX: 764,
+  tileLeft: 108,
+  tileRight: 668,
+  minSlots: 5,
+  labelRight: 840,
+  capture: { x: 846, w: 22 },
+  ui: { x: 874, w: 12 },
+  fleet: { x: 892, w: 12 },
+  rightX: 922,
   rowH: 17,
   neverX: 118,
-  neverR: 524,
+  neverR: 664,
 };
-const TAP = { helper: 717, con: 740 };
+const TAP = { capture: 857, ui: 880, fleet: 898 };
 
-/* Hand placement. Slot 0 is next to the column. */
+/* Hand placement. Slot 0 is next to the column.
+   A band with more areas than minSlots gets narrower slots. */
 const BAND_SPEC = {
   content: { slots: ['conf', { id: 'content-root', span: 4 }], rows: [{ recipe: 'content-architecture@1' }], padBottom: 8 },
   packages: { slots: [{ id: 'etc-packages', span: 5 }], rows: [{ recipe: 'packages@1' }], padBottom: 8 },
   sling: {
-    slots: ['replication', 'scheduler', 'job-queues', 'eventing-jobs', 'workflow'],
-    rows: [{ recipe: 'scheduler-threads@1' }, { recipe: 'sling-jobs@1' }, { recipe: 'workflow-instances@1' },
-      { recipe: 'osgi-settings@1', extra: true }, { recipe: 'replication-agents@1' }],
+    slots: ['http', 'replication', 'scheduler', 'job-queues', 'eventing-jobs', 'workflow'],
+    rows: [{ recipe: 'runtime-vitals@1' }, { recipe: 'scheduler-threads@1' }, { recipe: 'sling-jobs@1' },
+      { recipe: 'workflow-instances@1' }, { recipe: 'osgi-settings@1', extra: true }, { recipe: 'replication-agents@1' }],
   },
   osgi: {
-    slots: ['osgi-framework', 'configadmin', 'scr', 'service-users', 'htl-apps'],
+    slots: ['osgi-framework', 'configadmin', 'scr', 'service-users', 'htl-apps', 'clientlibs', 'truststore'],
     rows: [{ recipe: 'replication-agents@1', extra: true }, { recipe: 'osgi-settings@1' },
       { recipe: 'osgi-relationships@1' }, { recipe: 'htl-use-classes@1' }, { recipe: 'bundle-provenance@1' },
-      { recipe: 'local-bundle-runtime-evidence@1' }, { recipe: 'bundle-publisher-inference@2', outbound: true }],
+      { recipe: 'local-bundle-runtime-evidence@1' }, { recipe: 'client-libraries@1' }, { recipe: 'trust-store@1' },
+      { recipe: 'users-and-groups@1', extra: true }],
     padBottom: 6,
   },
   oak: {
-    slots: ['oak-jmx', 'observation', 'oak-index', 'blob-store', 'maintenance'],
-    store: true,
-    rows: [{ recipe: 'repository-vitals@1' }, { recipe: 'index-complexity@1' }, { recipe: 'blob-store@1' }],
+    slots: ['oak-jmx', 'observation', 'oak-index', 'blob-store', 'maintenance', 'binaries', 'principals', 'version-storage'],
+    stores: 2,
+    rows: [{ recipe: 'repository-vitals@1' }, { recipe: 'index-complexity@1' }, { recipe: 'blob-store@1' },
+      { recipe: 'blob-integrity@1' }, { recipe: 'users-and-groups@1' }, { recipe: 'version-storage@1' }],
   },
-  runtime: { slots: [{ id: 'jvm', span: 5 }], thin: true, rows: [{ kind: 'pulse' }] },
+  runtime: { slots: [{ id: 'jvm', span: 5 }], thin: true, rows: [{ kind: 'pulse' }, { recipe: 'runtime-vitals@1', extra: true }] },
 };
 
 /* The pulse tiles (facts.blocks.pulse.parts) mapped to the areas they sample. My mapping. */
 const PULSE_TILES = {
   'tile-jobs': 'job-queues', 'tile-indexing': 'oak-jmx', 'tile-observation': 'observation', 'tile-jvm': 'jvm',
 };
+
+/* The three packages, drawn as columns at the right of the author. */
+const STRIPS = [
+  {
+    id: 'pkg-fleet', key: 'x:strip:fleet', geo: G.fleet, top: 8, cls: 'disabled', sub: 'optional · installs disabled',
+  },
+  {
+    id: 'pkg-ui', key: 'x:strip:ui', geo: G.ui, top: 24, cls: 'optional', sub: 'optional · the console',
+  },
+  {
+    id: 'pkg-capture', key: 'x:strip:capture', geo: G.capture, top: 40, cls: 'required', sub: 'required',
+  },
+];
 
 const SESSION_TEXT = {
   job: 'in the Sling job',
@@ -136,6 +154,34 @@ export function mark(parent, session, x, y) {
   return g;
 }
 
+/* One red write into one of cq-mev's own folders:
+   a box in the Oak band and a heavy line from a package's tap. */
+function storeBox(R, L, w, o) {
+  const st = L(o.key, `Write: ${w.to}`);
+  st.classList.add('xd');
+  s('rect', {
+    class: 'x-store', x: o.x, y: o.y, width: o.w, height: o.h, rx: 3,
+  }, st);
+  s('text', { class: 'x-path mono', x: o.x + 7, y: o.y + 15 }, st, w.to);
+  s('text', { class: 'x-sub', x: o.x + 7, y: o.y + 29 }, st, o.sub);
+  s('text', { class: 'x-test mono', x: o.x + 7, y: o.y + 42 }, st, (w.enforcedBy || '').split('.')[0]);
+  const my = o.y + o.h / 2;
+  s('line', {
+    class: 'write heavy', x1: o.tap, x2: o.x + o.w + 8, y1: my, y2: my,
+  }, st);
+  s('path', { class: 'write-head', d: `M ${o.x + o.w} ${my} l 10 -6 l 0 12 Z` }, st);
+  s('circle', {
+    class: 'write-tap', cx: o.tap, cy: my, r: 3.6,
+  }, st);
+  R.focusable(st, {
+    title: `Write: ${w.to}`,
+    lines: [`${w.what}. Who: ${w.who}.`, ...(o.also || [])],
+    evidence: w.enforcedBy,
+    proof: w.proof === 'test' ? 'test' : 'docs',
+  });
+  return my;
+}
+
 export function buildBoundary(svg, F, R) {
   measureLayer = s('g', { 'aria-hidden': 'true' }, svg);
   const area = Object.fromEntries(F.aemAreas.map((a) => [a.id, a]));
@@ -151,7 +197,8 @@ export function buildBoundary(svg, F, R) {
   F.recipes.forEach((r) => (r.areas || []).forEach((a) => readers[a] && readers[a].push(r.id)));
   pulseAreas.forEach((a) => readers[a].push('live pulse'));
   const nRead = F.aemAreas.filter((a) => readers[a.id].length).length;
-  const nWrite = F.writes.filter((w) => w.kind === 'repository').length;
+  const repoWrites = F.writes.filter((w) => w.kind === 'repository');
+  const nWrite = repoWrites.length;
 
   /* Band layout. */
   const bands = [];
@@ -159,32 +206,38 @@ export function buildBoundary(svg, F, R) {
   F.layers.stackOrder.forEach((lid, bi) => {
     const spec = BAND_SPEC[lid];
     if (!spec || !layer[lid]) return;
+    const slots = spec.slots.map((x) => (typeof x === 'string' ? { id: x } : x)).filter((x) => area[x.id]);
+    const totalSpan = slots.reduce((n, x) => n + (x.span || 1), 0);
+    const slotW = (G.tileRight - G.tileLeft) / Math.max(G.minSlots, totalSpan);
+    const pad = slotW < 84 ? 5 : 7;
     let slotAt = 0;
-    const tiles = spec.slots.map((x) => x.id || x).filter((aid) => area[aid]).map((aid, i) => {
-      const span = spec.slots[i].span || 1;
-      const right = G.tileRight - slotAt * G.slot;
+    const tiles = slots.map((x) => {
+      const span = x.span || 1;
+      const right = G.tileRight - slotAt * slotW;
       slotAt += span;
       const wide = span > 1;
       return {
-        id: aid,
+        id: x.id,
         wide,
-        x: right - span * G.slot + 3,
-        w: span * G.slot - 6,
-        cx: right - G.slot / 2,
-        lines: (spec.thin || wide) ? [area[aid].label] : wrapPx(area[aid].label, 'tile-measure', G.slot - 14),
+        pad,
+        x: right - span * slotW + 3,
+        w: span * slotW - 6,
+        cx: right - slotW / 2,
+        lines: (spec.thin || wide) ? [area[x.id].label] : wrapPx(area[x.id].label, 'tile-measure', slotW - 2 * pad),
       };
     });
     const nLines = Math.max(1, ...tiles.map((t) => t.lines.length));
     const rows = spec.rows.filter((r) => !r.recipe || recipe[r.recipe]).map((r) => ({ ...r }));
     let height;
     if (spec.thin) {
-      height = 36;
-      rows.forEach((r) => { r.y = y + 20; });
+      rows.forEach((r, i) => { r.y = y + 20 + i * G.rowH; });
+      height = 19 + rows.length * G.rowH;
     } else {
       const headH = 12 + nLines * 12 + 6;
       rows.forEach((r, i) => { r.y = y + headH + 10 + i * G.rowH; });
       const last = rows.length ? rows[rows.length - 1].y : y + headH;
-      height = Math.max(50, last - y + 10 + (spec.padBottom || 0) + (spec.store ? 66 : 0));
+      const storesH = spec.stores ? spec.stores * 58 + 8 : 0;
+      height = Math.max(50, last - y + 10 + (spec.padBottom || 0) + storesH);
     }
     bands.push({
       id: lid, idx: bi, y, height, tiles, rows, spec, layer: layer[lid],
@@ -192,7 +245,6 @@ export function buildBoundary(svg, F, R) {
     y += height;
   });
   const frameBottom = y;
-  svg.setAttribute('viewBox', `0 0 ${W} ${frameBottom + 14}`);
 
   const rowsByKey = {};
   bands.forEach((b) => b.rows.forEach((r) => {
@@ -216,7 +268,7 @@ export function buildBoundary(svg, F, R) {
   /* Background: title, bands, frame. */
   const bg = L('x:frame', 'One AEM author, cut through its layers');
   s('text', { class: 'x-title', x: G.frameX, y: 20 }, bg, 'AEM author');
-  s('text', { class: 'x-sum', x: G.frameX, y: 38 }, bg, `Reads ${nRead} areas · writes ${nWrite} place · sends nothing by default`);
+  s('text', { class: 'x-sum', x: G.frameX, y: 38 }, bg, `Reads ${nRead} areas · writes ${nWrite} ${nWrite === 1 ? 'place' : 'places'}, its own · sends one sealed file a day, only after consent`);
   bands.forEach((b) => {
     s('rect', {
       class: `x-band ${b.spec.thin ? 'base' : `b${b.idx % 2}`}`, x: G.frameX, y: b.y, width: G.frameR - G.frameX, height: b.height,
@@ -231,16 +283,8 @@ export function buildBoundary(svg, F, R) {
     class: 'frame', x: G.frameX, y: G.frameTop, width: G.frameR - G.frameX, height: frameBottom - G.frameTop, rx: 4,
   }, bg);
 
-  /* The cq-mev column: two packages. */
-  const strips = [
-    {
-      id: 'pkg-connectors', key: 'x:strip:connectors', geo: G.con, top: 10, cls: 'disabled', sub: 'optional · installs disabled',
-    },
-    {
-      id: 'pkg-helper', key: 'x:strip:helper', geo: G.helper, top: 26, cls: 'required', sub: 'required',
-    },
-  ];
-  strips.forEach((st) => {
+  /* The cq-mev columns: three packages. */
+  STRIPS.forEach((st) => {
     const p = byId(F.packages, st.id);
     if (!p) return;
     const g = L(st.key, p.name);
@@ -259,7 +303,7 @@ export function buildBoundary(svg, F, R) {
     R.focusable(g, {
       title: `${p.name} (${p.required ? 'required' : 'optional'})`,
       lines: [p.note, `Bundles: ${bundles.join(', ')}.`, `Filter roots: ${p.filterRoots.join(', ')}.`].filter(Boolean),
-      evidence: 'cq-mev-helper/tools/package.py; connectors/tools/package.py',
+      evidence: (F.edges || []).filter((e) => e.from === st.id && e.kind === 'hosts').map((e) => e.evidence).join('; '),
       proof: 'docs',
     });
   });
@@ -294,15 +338,15 @@ export function buildBoundary(svg, F, R) {
         class: 'x-tile', x: t.x, y: top, width: t.w, height: bottom - top, rx: 3,
       }, tg);
       if (b.spec.thin) {
-        const tt = s('text', { x: t.x + 7, y: b.rows[0].y + 4 }, tg);
+        const tt = s('text', { x: t.x + t.pad, y: b.rows[0].y + 4 }, tg);
         s('tspan', { class: 'tile-name' }, tt, t.lines[0]);
         s('tspan', { class: 'tile-detail', dx: 8 }, tt, a.detail);
       } else {
-        t.lines.forEach((ln, i) => s('text', { x: t.x + 7, y: top + 14 + i * 12, class: `tile-text${t.wide ? ' tile-name' : ''}` }, tg, ln));
+        t.lines.forEach((ln, i) => s('text', { x: t.x + t.pad, y: top + 14 + i * 12, class: `tile-text${t.wide ? ' tile-name' : ''}` }, tg, ln));
       }
       if (t.wide && !b.spec.thin) {
-        wrapPx(a.detail, 'tile-detail', t.cx - 24 - (t.x + 7)).forEach((ln, i) => s('text', {
-          class: 'tile-detail', x: t.x + 7, y: top + 30 + i * 12,
+        wrapPx(a.detail, 'tile-detail', t.cx - 24 - (t.x + t.pad)).forEach((ln, i) => s('text', {
+          class: 'tile-detail', x: t.x + t.pad, y: top + 30 + i * 12,
         }, tg, ln));
       }
       if (pulseAreas.includes(t.id) && !b.spec.thin) {
@@ -325,24 +369,12 @@ export function buildBoundary(svg, F, R) {
       const g = L(r.key, label);
       g.classList.add('xd');
       s('rect', {
-        class: 'x-hit', x: G.neverX - 6, y: r.y - 12, width: G.con.x + G.con.w + 2 - (G.neverX - 6), height: 16, rx: 2,
+        class: 'x-hit', x: G.neverX - 6, y: r.y - 12, width: G.capture.x + G.capture.w + 2 - (G.neverX - 6), height: 16, rx: 2,
       }, g);
-      if (r.outbound) {
-        s('line', {
-          class: 'outbound', x1: TAP.helper, x2: G.rightX + 12, y1: r.y, y2: r.y,
-        }, g);
-        s('circle', {
-          class: 'tap', cx: TAP.con, cy: r.y, r: 3,
-        }, g);
-        const note = s('text', {
-          class: 'row-note', x: G.tileRight - 4, y: r.y + 3.5, 'text-anchor': 'end',
-        }, g, `reads no live area: ${plain((rc.readsFrom || [''])[0])}`);
-        fitText(note, G.tileRight - G.neverX - 4);
-      }
       if (r.reads.length) {
         const minX = Math.min(...r.reads.map((a) => tileOf(a).cx));
         s('line', {
-          class: `rail ${r.proof}`, x1: minX, x2: TAP.helper, y1: r.y, y2: r.y,
+          class: `rail ${r.proof}`, x1: minX, x2: TAP.capture, y1: r.y, y2: r.y,
         }, g);
         r.reads.forEach((a) => mark(g, r.session, tileOf(a).cx, r.y));
       }
@@ -350,23 +382,20 @@ export function buildBoundary(svg, F, R) {
         const home = rowsByKey[r.key].find((x) => !x.extra);
         if (home && home.y < r.y) {
           s('line', {
-            class: 'jog', x1: TAP.helper, x2: TAP.helper, y1: home.y, y2: r.y,
+            class: 'jog', x1: TAP.capture, x2: TAP.capture, y1: home.y, y2: r.y,
           }, g);
         } else if (home) {
-          s('path', { class: 'jog', d: `M ${TAP.helper} ${home.y} H ${TAP.helper + 8} V ${r.y} H ${TAP.helper}` }, g);
+          s('path', { class: 'jog', d: `M ${TAP.capture} ${home.y} H ${TAP.capture + 8} V ${r.y} H ${TAP.capture}` }, g);
         }
       }
-      if (r.outbound) mark(g, 'sealed at consent', TAP.helper, r.y);
-      else {
-        s('circle', {
-          class: 'tap', cx: TAP.helper, cy: r.y, r: 3,
-        }, g);
-      }
+      s('circle', {
+        class: 'tap', cx: TAP.capture, cy: r.y, r: 3,
+      }, g);
       const lt = s('text', {
         class: `row-label${rc ? ' mono' : ''}${r.extra ? ' extra' : ''}`, x: G.labelRight, y: r.y - 4, 'text-anchor': 'end',
       }, g, label);
       fitText(lt, G.labelRight - G.tileRight - 6);
-      if (rc && !r.extra && !r.outbound) {
+      if (rc && !r.extra) {
         const nt = s('text', { class: 'never-text', x: G.neverX, y: r.y + 3.5 }, g, plain(rc.neverReads));
         r.neverEl = nt;
       }
@@ -384,8 +413,7 @@ export function buildBoundary(svg, F, R) {
         evidence: 'RunConditionsTest; pulse tiles mapped to areas by this page',
         proof: 'docs',
       });
-      lit[r.key] = [r.key, ...(rc ? rc.areas || [] : pulseAreas).map((a) => `x:tile:${a}`)]
-        .concat(r.outbound ? ['x:gate', 'x:strip:connectors'] : []);
+      lit[r.key] = [r.key, ...(rc ? rc.areas || [] : pulseAreas).map((a) => `x:tile:${a}`)];
     });
   });
   /* Fit never-reads text while it is displayed. */
@@ -395,79 +423,74 @@ export function buildBoundary(svg, F, R) {
   }));
   svg.classList.remove('show-never');
 
-  /* The sealed store: the one red write. */
+  /* The two red writes, both into cq-mev's own folders in the Oak band. */
   const oak = bands.find((b) => b.id === 'oak');
   const wj = byId(F.writes, 'w-jobs');
+  const wo = byId(F.writes, 'w-outbox');
+  const others = F.writes.filter((w) => w.kind !== 'repository')
+    .map((w) => `Also written, not into the repository: ${w.what} (${w.who}; ${w.proof}).`);
+  let outY = null;
   if (oak && wj) {
+    const sx = G.tileRight + 12;
     const sTop = (oak.rows.length ? oak.rows[oak.rows.length - 1].y : oak.y + 40) + 14;
-    const sx = 540;
-    const sw = 150;
-    const sh = 50;
-    const st = L('x:store', `Write: ${wj.to}`);
-    st.classList.add('xd');
-    s('rect', {
-      class: 'x-store', x: sx, y: sTop, width: sw, height: sh, rx: 3,
-    }, st);
-    s('text', { class: 'x-path mono', x: sx + 7, y: sTop + 15 }, st, wj.to);
-    s('text', { class: 'x-sub', x: sx + 7, y: sTop + 29 }, st, 'sealed: SHA-256, one save');
-    s('text', { class: 'x-test mono', x: sx + 7, y: sTop + 42 }, st, wj.enforcedBy.split('.')[0]);
-    const my = sTop + sh / 2;
-    s('line', {
-      class: 'write heavy', x1: TAP.helper, x2: sx + sw + 8, y1: my, y2: my,
-    }, st);
-    s('path', { class: 'write-head', d: `M ${sx + sw} ${my} l 10 -6 l 0 12 Z` }, st);
-    s('circle', {
-      class: 'write-tap', cx: TAP.helper, cy: my, r: 3.6,
-    }, st);
-    const others = F.writes.filter((w) => w.kind !== 'repository')
-      .map((w) => `Also written, not by cq-mev’s own code at run time: ${w.what} (${w.who}; ${w.proof}).`);
-    R.focusable(st, {
-      title: `Write: ${wj.to}`,
-      lines: [`${wj.what}. Who: ${wj.who}.`, ...others],
-      evidence: wj.enforcedBy,
-      proof: 'test',
+    storeBox(R, L, wj, {
+      key: 'x:store', x: sx, y: sTop, w: 154, h: 50, tap: TAP.capture, sub: 'sealed: SHA-256, one save', also: others,
     });
-    lit['x:store'] = ['x:store', 'x:strip:helper'];
+    lit['x:store'] = ['x:store', 'x:strip:capture'];
+    if (wo) {
+      outY = storeBox(R, L, wo, {
+        key: 'x:outbox-store', x: sx, y: sTop + 58, w: 154, h: 50, tap: TAP.fleet, sub: 'day records and consent',
+      });
+      lit['x:outbox-store'] = ['x:outbox-store', 'x:strip:fleet'];
+    }
   }
 
-  /* The closed gate on the one outbound path. */
-  const outRow = bands.flatMap((b) => b.rows).find((r) => r.outbound);
-  if (outRow) {
-    const gy = outRow.y;
+  /* The one outbound path: the outbox file, past the consent gate, to a reader outside AEM. */
+  let bottom = frameBottom + 14;
+  if (outY != null && F.outbound) {
+    const gy = outY;
     const gx = G.rightX + 12;
-    const gate = L('x:gate', 'The one outbound path, stopped at a closed gate');
-    gate.classList.add('xd');
-    s('text', { class: 'zone-title', x: G.rightX, y: gy - 36 }, gate, 'OUTBOUND · 1 PATH');
-    s('text', { class: 'gate-closed', x: gx - 2, y: gy - 17 }, gate, 'CLOSED');
+    const ob = L('x:outbox', 'The one outbound path: the outbox file, after consent');
+    ob.classList.add('xd');
+    s('line', {
+      class: 'outbound', x1: TAP.fleet, x2: gx + 40, y1: gy, y2: gy,
+    }, ob);
+    s('circle', {
+      class: 'tap', cx: TAP.fleet, cy: gy, r: 3,
+    }, ob);
+    s('text', { class: 'zone-title', x: G.rightX, y: gy - 40 }, ob, 'OUTBOUND · 1 PATH');
+    s('text', { class: 'gate-closed', x: gx - 2, y: gy - 17 }, ob, 'CONSENT');
     s('rect', {
       class: 'x-post', x: gx, y: gy - 11, width: 3, height: 22,
-    }, gate);
+    }, ob);
     s('rect', {
       class: 'x-bar', x: gx, y: gy - 3, width: 21, height: 6,
-    }, gate);
+    }, ob);
     s('rect', {
       class: 'x-post', x: gx + 18, y: gy - 11, width: 3, height: 22,
-    }, gate);
-    s('line', {
-      class: 'provider', x1: gx + 26, x2: gx + 40, y1: gy, y2: gy,
-    }, gate);
-    s('text', { class: 'provider-t', x: gx + 44, y: gy + 3.5 }, gate, 'model provider');
-    ['off: installs disabled', 'no keys on any instance', 'consent to the exact bytes'].forEach((t, i) => {
+    }, ob);
+    s('path', { class: 'x-file', d: `M ${gx + 42} ${gy - 8} h 9 l 4 4 v 12 h -13 Z` }, ob);
+    s('text', { class: 'provider-t', x: gx + 60, y: gy - 1 }, ob, 'outbox file');
+    s('text', { class: 'provider-t', x: gx + 60, y: gy + 11 }, ob, '→ csme-workspace');
+    ['installs disabled', 'a listed admin consents', 'AEM opens no connection'].forEach((t, i) => {
       s('rect', {
-        class: 'x-bar', x: G.rightX, y: gy + 18 + i * 14, width: 5, height: 5,
-      }, gate);
-      s('text', { class: 'gate-why', x: G.rightX + 10, y: gy + 24 + i * 14 }, gate, t);
+        class: 'x-bar', x: G.rightX, y: gy + 22 + i * 14, width: 5, height: 5,
+      }, ob);
+      s('text', { class: 'gate-why', x: G.rightX + 10, y: gy + 28 + i * 14 }, ob, t);
     });
+    bottom = Math.max(bottom, gy + 28 + 2 * 14 + 10);
     const consent = byId(F.gates, 'consent') || {};
-    R.focusable(gate, {
+    R.focusable(ob, {
       title: `Outbound: ${F.outbound.to} (${F.outbound.state})`,
       lines: F.outbound.why.map((w) => `${w}.`).concat(consent.rule ? [consent.rule] : []),
       evidence: consent.evidence,
       proof: 'test',
     });
-    lit['x:gate'] = ['x:gate', 'x:strip:connectors', 'x:row:bundle-publisher-inference@2'];
+    lit['x:outbox'] = ['x:outbox', 'x:strip:fleet', 'x:outbox-store'];
   }
-  lit['x:strip:helper'] = ['x:strip:helper', 'x:store', ...Object.keys(rowsByKey)];
-  lit['x:strip:connectors'] = ['x:strip:connectors', 'x:gate', 'x:row:bundle-publisher-inference@2'];
+  svg.setAttribute('viewBox', `0 0 ${W} ${Math.ceil(bottom)}`);
+  lit['x:strip:capture'] = ['x:strip:capture', 'x:store', ...Object.keys(rowsByKey)];
+  lit['x:strip:ui'] = ['x:strip:ui', 'x:strip:capture'];
+  lit['x:strip:fleet'] = ['x:strip:fleet', 'x:outbox-store', 'x:outbox'];
   return lit;
 }
