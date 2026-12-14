@@ -311,6 +311,11 @@ header .nav-ext {
     padding: 0 28px;
   }
 
+  /* the brand keeps its width; a full menu (four levels and nine chapters in mono) never runs over it */
+  header .nav-brand {
+    flex: none;
+  }
+
   header .nav-toggle {
     display: none;
   }
@@ -382,9 +387,9 @@ header .nav-ext {
     position: relative;
     align-items: center;
     gap: 0;
-    padding: 0 8px;
+    padding: 0 7px;
     border: 0;
-    font-size: 13.5px;
+    font-size: 12.5px;
     transition: color 0.15s;
   }
 
@@ -497,5 +502,17 @@ header .nav-ext {
 @media print {
   header {
     display: none;
+  }
+}
+
+/* up to 1439 px, a page with eight or more chapters keeps the icon and hides the wordmark, as below 1280 px */
+@media (width >= 1280px) and (width < 1440px) {
+  header nav:has(.nav-chapters li:nth-child(8)) .nav-wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
